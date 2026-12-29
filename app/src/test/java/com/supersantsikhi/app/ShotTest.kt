@@ -79,3 +79,6 @@ class SmallShots : Shots("small")
 class TabletShots : Shots("tablet")
 @RunWith(RobolectricTestRunner::class) @Config(sdk = [36], qualifiers = "w840dp-h390dp-land-320dpi")
 class SidewaysShots : Shots("sideways")
+
+@RunWith(RobolectricTestRunner::class) @Config(sdk = [36], qualifiers = "w960dp-h540dp-land-television-320dpi-notouch-dpad")
+class TvShots : Shots("tv")

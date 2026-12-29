@@ -89,6 +89,6 @@ class FlowTest {
     @Test fun settingsAndTvSheet() {
         tap("Settings"); rule.onNodeWithText("Clock").performClick(); assertFalse(Store(app).settings.timer)
         rule.onNodeWithText("Shuffle all questions back in").performScrollTo(); tap("Shuffle all questions back in"); tap("Tap again"); assertEquals(0, vm.ui.value.asked)
-        press("Back"); tap("TV"); captureScreenRoboImage("build/shots/phone/21-tv-sheet.png"); rule.onNodeWithText("Cable or wireless display").assertExists(); rule.onNodeWithText("Chromecast or Google TV").assertDoesNotExist()
+        press("Back"); tap("TV"); captureScreenRoboImage("build/shots/phone/21-tv-sheet.png"); rule.onNodeWithText("Cable or wireless display").assertExists(); rule.onNodeWithText("Google TV or Android TV").assertExists(); rule.onNodeWithText("Chromecast").assertDoesNotExist()
     }
 }

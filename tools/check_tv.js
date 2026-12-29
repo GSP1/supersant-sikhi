@@ -7,13 +7,13 @@ const root = path.resolve(__dirname, '..'), dir = path.join(root, 'app/build/tv'
 const type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.ogg': 'audio/ogg' };
 const server = http.createServer((q, r) => {
   const f = path.join(root, 'tv', decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(f)] || 'text/plain' }); r.end(b); });
+  fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(f)] || 'text/plain', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'" }); r.end(b); });
 }).listen(0, async () => {
   const url = `http://localhost:${server.address().port}/?local=1`, bad = [];
   const browser = await chromium.launch(), read = n => JSON.parse(fs.readFileSync(path.join(dir, n)));
   await Promise.all(fs.readdirSync(dir).filter(f => /^\d.*json$/.test(f)).map(async f => {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-    page.on('pageerror', e => bad.push(`${f}: ${e}`)); page.on('requestfailed', q => bad.push(`${f}: ${q.url()}`));
+    page.on('pageerror', e => bad.push(`${f}: ${e}`)); page.on('console', c => { if (c.type() === 'error' && !/favicon/.test(c.text() + c.location().url)) bad.push(`${f}: ${c.text()}`); }); page.on('requestfailed', q => bad.push(`${f}: ${q.url()}`));
     page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) bad.push(`${f}: ${r.status()} ${r.url()}`); });
     await page.goto(url); await page.evaluate(m => { window.SuperSant.show(m); }, read(f)); await page.waitForTimeout(1600);
     const over = await page.evaluate(() => [...document.querySelectorAll('h1,h2,p,.opt,.n,.team,.life,.step,canvas')].filter(e => {

@@ -6,20 +6,33 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.mediarouter.app.MediaRouteChooserDialog
 import androidx.mediarouter.media.MediaRouteSelector
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.supersantsikhi.app.tv.CastLink
 import com.supersantsikhi.app.tv.DisplayLink
+import com.supersantsikhi.app.tv.TvHost
+import com.supersantsikhi.app.tv.TvPage
+import com.supersantsikhi.app.tv.WifiLink
 import com.supersantsikhi.app.ui.App
 import com.supersantsikhi.app.ui.TvActions
 
@@ -27,34 +40,64 @@ class MainActivity : AppCompatActivity() {
     private val vm: GameViewModel by viewModels()
     private lateinit var cast: CastLink
     private lateinit var display: DisplayLink
+    private lateinit var wifi: WifiLink
 
-    // Android 17 asks before an app may look for devices on the home network. If the answer is no,
-    // the chooser still opens: Google Play services can offer the TVs it already knows about.
-    private val nearby = registerForActivityResult(ActivityResultContracts.RequestPermission()) { chooseTv() }
+    // On a Google TV the app waits for a phone, and hands it the whole screen when one arrives.
+    private val onTv by lazy { packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }
+    private lateinit var host: TvHost
+    private var guest by mutableStateOf(false)
+    private var picture: String? = null
+    private var page: TvPage? = null
+
+    // Android 17 asks before an app may look for devices on the home network. If the answer is no, carry on
+    // regardless: Google Play services can offer the TVs it already knows about, and the sheet says if nothing was found.
+    private var afterAsking: () -> Unit = {}
+    private val nearby = registerForActivityResult(ActivityResultContracts.RequestPermission()) { afterAsking() }
 
     override fun onCreate(state: Bundle?) {
         installSplashScreen()
         super.onCreate(state)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         cast = CastLink(this, vm::picture, vm::castChanged)
         display = DisplayLink(this, vm::picture, vm::displayChanged)
-        vm.toTv = { cast.send(it); display.send(it) }
-        cast.start()
-        val tv = TvActions(CastLink.available(this), ::findTv, ::openDisplaySettings) { cast.disconnect(); display.stop() }
-        setContent { App(vm, tv) }
+        wifi = WifiLink(this, vm::picture, vm::wifiChanged)
+        host = TvHost(this, ::guestPicture)
+        if (!onTv) { vm.toTv = { cast.send(it); wifi.send(it); display.send(it) }; cast.start() }
+        val tv = TvActions(
+            !onTv && CastLink.available(this), { withNetwork(::chooseTv) }, ::openDisplaySettings, { cast.disconnect(); wifi.leave(); display.stop() },
+            wifi.nearby, { withNetwork(wifi::look) }, wifi::stopLooking, wifi::join,
+        )
+        setContent {
+            val ui by vm.ui.collectAsStateWithLifecycle()
+            // A phone in play stays awake. A TV may dim behind the menus, but not in the middle of a game.
+            val awake = !onTv || guest || ui.screen == Screen.GAME
+            LaunchedEffect(awake) { if (awake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            if (guest) {
+                BackHandler { host.sendAway() }
+                // A few TVs have no web view. There the phone is sent home again, and the remote still works.
+                AndroidView<View>({ c -> runCatching { TvPage(c, { picture }) { host.sendAway() }.also { page = it } }.getOrElse { host.sendAway(); View(c) } }, Modifier.fillMaxSize(), onRelease = { page?.destroy(); page = null })
+            } else App(vm, tv)
+        }
     }
 
-    override fun onStart() { super.onStart(); display.start() }
-    override fun onStop() { display.stop(); super.onStop() }
-    override fun onResume() { super.onResume(); vm.front(true) }
-    override fun onPause() { vm.front(false); super.onPause() }
-    override fun onDestroy() { vm.toTv = {}; cast.stop(); super.onDestroy() }
+    /** A picture from the phone, or null once it has gone. */
+    private fun guestPicture(json: String?) {
+        picture = json
+        if (guest != (json != null)) { guest = json != null; vm.front(!guest) }
+        if (json != null) page?.show(json)
+    }
 
-    private fun findTv() {
-        val ask = Build.VERSION.SDK_INT >= 37 &&
+    override fun onStart() { super.onStart(); if (onTv) withNetwork(host::start) else display.start() }
+    override fun onStop() { if (onTv) host.stop() else display.stop(); wifi.stopLooking(); super.onStop() }
+    override fun onResume() { super.onResume(); vm.front(!guest) }
+    override fun onPause() { vm.front(false); super.onPause() }
+    override fun onDestroy() { vm.toTv = {}; cast.stop(); wifi.leave(); super.onDestroy() }
+
+    private var asked = false
+    private fun withNetwork(then: () -> Unit) {
+        val ask = Build.VERSION.SDK_INT >= 37 && !asked &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
-        if (ask) nearby.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) else chooseTv()
+        if (ask) { asked = true; afterAsking = then; nearby.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) } else then()
     }
 
     private fun chooseTv() {

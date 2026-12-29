@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -58,20 +56,21 @@ import java.util.Date
 
 @Composable
 fun HomeScreen(ui: Ui, onPlay: () -> Unit, onFamily: () -> Unit, onTv: () -> Unit, onWall: () -> Unit, onSettings: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().stage().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    BoxWithConstraints(Modifier.fillMaxSize().stage().windowInsetsPadding(safe())) {
         val wide = maxWidth > maxHeight
         val low = maxHeight < 700.dp
         val menu: @Composable () -> Unit = {
             Column(Modifier.widthIn(max = 480.dp).padding(18.dp, 8.dp, 18.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(if (low) 10.dp else 14.dp)) {
-                Block(onPlay, Modifier.fillMaxWidth().wire().heightIn(if (low) 66.dp else 78.dp), Kesri, KesriLight) {
+                Block(onPlay, Modifier.startsHere().fillMaxWidth().wire().heightIn(if (low) 66.dp else 78.dp), Kesri, KesriLight) {
                     Icon(Icons.PLAY, Dark, 24.dp); Spacer(Modifier.size(12.dp)); Words("Play", title(31.sp, Dark))
                 }
                 Choice(Icons.PEOPLE, "Family game", onFamily)
-                Choice(Icons.CAST, if (ui.tv != null) "Playing on the TV" else "Play on the TV", onTv, if (ui.tv != null) Leaf else Kesri)
+                if (!LocalTv.current) Choice(Icons.CAST, if (ui.tv != null) "Playing on the TV" else "Play on the TV", onTv, if (ui.tv != null) Leaf else Kesri)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Choice(Icons.CLOTH, "My cloths", onWall, modifier = Modifier.weight(1f), small = true)
                     Choice(Icons.GEAR, "Settings", onSettings, modifier = Modifier.weight(1f), small = true)
                 }
+                if (LocalTv.current) Words("To use a phone as the remote, open SuperSant Sikhi on it and tap Play on the TV.", body(16.sp, Pale), Modifier.fillMaxWidth().padding(top = 4.dp), center = true)
             }
         }
         if (wide) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -101,7 +100,7 @@ private fun Choice(icon: String, text: String, onClick: () -> Unit, tint: Color 
 /** Title bar and page used by everything behind the home screen. */
 @Composable
 fun Page(name: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().stage().windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().stage().windowInsetsPadding(safe()), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundIcon(Icons.BACK, "Back", onBack)
             Words(name, title(28.sp, Pale), Modifier.padding(start = 14.dp).semantics { heading() })
@@ -117,7 +116,7 @@ fun LevelsScreen(ui: Ui, onBack: () -> Unit, onPick: (Level) -> Unit) = Page("Pi
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Level.entries.forEachIndexed { n, l ->
-            Block({ onPick(l) }, Modifier.fillMaxWidth().wire().heightIn(86.dp), padding = 22.dp) {
+            Block({ onPick(l) }, Modifier.startsHere(on = n == 0).fillMaxWidth().wire().heightIn(86.dp), padding = 22.dp) {
                 Words(if (l == Level.CLIMB) "1-5" else "${n + 1}", title(if (l == Level.CLIMB) 20.sp else 28.sp, Kesri), Modifier.widthIn(min = 38.dp))
                 Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Words(l.title, title(23.sp, Pale)); Words(l.blurb, body(15.sp, Pale))
@@ -148,7 +147,8 @@ fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit)
                 Column(Modifier.fillMaxWidth().box().padding(12.dp, 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(14.dp, 40.dp).background(TEAM_COLOURS[t.colour], RoundedCornerShape(5.dp)))
-                        BasicTextField(
+                        // Typing with a TV remote is no fun, so there the teams go by their colours.
+                        if (LocalTv.current) Words(t.name, title(21.sp, Pale), Modifier.weight(1f).padding(start = 12.dp)) else BasicTextField(
                             t.name, { v -> teams[i] = t.copy(name = v.replace("\n", "").take(16)) },
                             Modifier.weight(1f).heightIn(48.dp).padding(start = 12.dp, end = 8.dp).semantics { contentDescription = "Name of team ${i + 1}" },
                             textStyle = title(21.sp, Pale), singleLine = true, cursorBrush = SolidColor(Kesri),
@@ -184,7 +184,7 @@ fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit)
         }
         Block(
             { onStart(teams.map { if (it.name.isBlank()) it.copy(name = TEAM_NAMES[it.colour]) else it.copy(name = it.name.trim()) }, rounds) },
-            Modifier.padding(16.dp, 10.dp, 16.dp, 14.dp).fillMaxWidth().heightIn(70.dp), Kesri, KesriLight,
+            Modifier.startsHere().padding(16.dp, 10.dp, 16.dp, 14.dp).fillMaxWidth().heightIn(70.dp), Kesri, KesriLight,
         ) { Words("Start", title(27.sp, Dark)) }
     }
 }
@@ -203,7 +203,7 @@ fun WallScreen(ui: Ui, onBack: () -> Unit) = Page("My cloths", onBack) {
     ) {
         items(ui.cloths.asReversed()) { c ->
             val l = Level.entries[c.level.coerceIn(0, 5)]
-            Column(Modifier.semantics(true) {}) {
+            Column(Modifier.readable().semantics(true) {}) {
                 ClothPiece(c.seed, l, c.rows, 11.dp, Modifier.fillMaxWidth())
                 Words("${l.title}, ${points(c.points)}", body(16.sp, Pale, true), Modifier.padding(top = 7.dp))
                 Words(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(c.at)), body(14.sp, Pale))
@@ -219,7 +219,7 @@ fun SettingsScreen(ui: Ui, onBack: () -> Unit, onChange: (Settings) -> Unit, onF
         Modifier.widthIn(max = 620.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Toggle("Sounds", "Taps, cheers and the lock-in", s.sound) { onChange(s.copy(sound = it)) }
+        Toggle("Sounds", "Taps, cheers and the lock-in", s.sound, Modifier.startsHere()) { onChange(s.copy(sound = it)) }
         Toggle("Thinking music", "Plays while you work out the answer", s.music) { onChange(s.copy(music = it)) }
         Toggle("Read questions aloud", "For children who are still learning to read", s.readAloud) { onChange(s.copy(readAloud = it)) }
         Toggle("Clock", "Turn it off for a slower game", s.timer) { onChange(s.copy(timer = it)) }
@@ -233,14 +233,14 @@ fun SettingsScreen(ui: Ui, onBack: () -> Unit, onChange: (Settings) -> Unit, onF
         }
         Words(
             "Everything stays on this device. No ads, no accounts, no tracking. The questions were written for children and families. If a teacher or Granthi you trust says something different, follow them.",
-            body(15.sp, Pale), Modifier.padding(4.dp),
+            body(15.sp, Pale), Modifier.readable().padding(8.dp),
         )
     }
 }
 
 @Composable
-private fun Toggle(name: String, about: String, on: Boolean, set: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().box().toggleable(on, role = Role.Switch, onValueChange = set).padding(16.dp, 12.dp),
+private fun Toggle(name: String, about: String, on: Boolean, modifier: Modifier = Modifier, set: (Boolean) -> Unit) = Row(
+    modifier.fillMaxWidth().box().lit().toggleable(on, role = Role.Switch, onValueChange = set).padding(16.dp, 12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {

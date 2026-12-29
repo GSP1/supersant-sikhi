@@ -1,5 +1,7 @@
 package com.supersantsikhi.app.ui
 
+import android.content.res.Configuration.UI_MODE_TYPE_MASK
+import android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -9,12 +11,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,12 +30,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -180,7 +190,7 @@ object Pointed : Shape {
 }
 
 /** The wire each bar hangs on, running off both sides of the screen. */
-fun Modifier.wire(): Modifier = drawBehind { drawLine(Line.copy(alpha = .75f), Offset(-40.dp.toPx(), size.height / 2), Offset(size.width + 40.dp.toPx(), size.height / 2), 2.dp.toPx()) }
+fun Modifier.wire(): Modifier = drawBehind { drawLine(Line.copy(alpha = .75f), Offset(-130.dp.toPx(), size.height / 2), Offset(size.width + 130.dp.toPx(), size.height / 2), 2.dp.toPx()) }
 
 fun Modifier.box(shape: Shape = RoundedCornerShape(12.dp), fill: Color = Panel, edge: Color = Line): Modifier = background(fill, shape).border(2.dp, edge, shape)
 
@@ -214,6 +224,40 @@ fun ClothPiece(seed: Int, level: Level, done: Int, rowHeight: Dp, modifier: Modi
     }
 }
 
+// ---------- playing with a TV remote ----------
+
+/** True on a Google TV, where there is no touch: something must always be lit, and OK presses it. */
+val LocalTv = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Lights this up when the screen opens, and again whenever [keys] change. Does nothing on a phone. */
+@Composable
+fun Modifier.startsHere(vararg keys: Any?, on: Boolean = true): Modifier {
+    if (!LocalTv.current) return this
+    val r = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(on, *keys) { if (on) { androidx.compose.runtime.withFrameNanos { }; runCatching { r.requestFocus() } } }
+    return focusRequester(r)
+}
+
+/** Something only to be read still has to be reachable on a TV, or the page could not be scrolled to it. */
+@Composable
+fun Modifier.readable(shape: Shape = RoundedCornerShape(12.dp)): Modifier {
+    if (!LocalTv.current) return this
+    val source = remember { MutableInteractionSource() }
+    val lit by source.collectIsFocusedAsState()
+    return focusable(interactionSource = source).then(if (lit) Modifier.border(4.dp, Color.White, shape) else Modifier)
+}
+
+/** A white ring while this, or something in it, is lit. */
+@Composable
+fun Modifier.lit(shape: Shape = RoundedCornerShape(12.dp)): Modifier {
+    var on by remember { mutableStateOf(false) }
+    return onFocusChanged { on = it.hasFocus }.then(if (on) Modifier.border(4.dp, Color.White, shape) else Modifier)
+}
+
+/** Clear of the notch and the system bars on a phone, and of the edge that some TVs cut off. */
+@Composable
+fun safe(): WindowInsets = if (LocalTv.current) WindowInsets(48.dp, 26.dp, 48.dp, 26.dp) else WindowInsets.safeDrawing
+
 // ---------- controls ----------
 
 /** Every button is one of the show's bars. It lights up and gives a little when pressed. */
@@ -224,11 +268,13 @@ fun Block(
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val lit by source.collectIsFocusedAsState()
     val haptic = LocalHapticFeedback.current
-    val give by animateFloatAsState(if (pressed) .965f else 1f, spring(stiffness = Spring.StiffnessHigh), label = "press")
+    val give by animateFloatAsState(if (pressed) .965f else if (lit) 1.03f else 1f, spring(stiffness = Spring.StiffnessHigh), label = "press")
     Row(
         modifier.graphicsLayer { scaleX = give; scaleY = give }
-            .box(shape, if (pressed && face == Panel) PanelUp else face, edge)
+            .box(shape, if ((pressed || lit) && face == Panel) PanelUp else face, edge)
+            .then(if (lit) Modifier.border(5.dp, Color.White, shape) else Modifier)
             .clickable(source, null, enabled = enabled, role = Role.Button) { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onClick() }
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
             .padding(horizontal = padding),
@@ -243,7 +289,7 @@ fun RoundIcon(path: String, label: String, onClick: () -> Unit, modifier: Modifi
 @Composable
 fun Shield(size: Dp, modifier: Modifier = Modifier) = Image(androidx.compose.ui.res.painterResource(R.drawable.shield), null, modifier.size(size))
 
-/** The two heroes are being redrawn. Until their pictures are right the game does without them: set this and `HEROES` in tv/tv.js to true to bring them back. */
+/** The two heroes are being redrawn. Until their pictures are right the game does without them: set this to true to bring them back. */
 const val HEROES = false
 
 @Composable
@@ -268,7 +314,8 @@ fun points(n: Int): String = "%,d".format(java.util.Locale.UK, n)
 fun Sized(content: @Composable () -> Unit) {
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val d = LocalDensity.current
+    val tv = androidx.compose.ui.platform.LocalConfiguration.current.uiMode and UI_MODE_TYPE_MASK == UI_MODE_TYPE_TELEVISION
     val short = minOf(window.width, window.height) / d.density
     val k = (short / 560f).coerceIn(1f, 1.5f)
-    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), content = content)
+    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), LocalTv provides tv, content = content)
 }

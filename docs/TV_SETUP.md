@@ -1,16 +1,27 @@
 # Putting the game on the TV
 
 The game never mirrors the phone. The TV shows its own full-screen picture and the phone becomes the remote.
-There are two ways to connect, and both use the same page (the `tv/` folder).
+There are three ways to connect, and all use the same page (the `tv/` folder).
 
-## 1. Cable or wireless display: works now
+## 1. Google TV or Android TV: nothing to register
+
+The same app file runs on the TV. Install it there as well as on the phone, then either:
+
+- **Phone as the remote:** open the app on the TV. On the phone, tap **Play on the TV**, **Find my TV**, and pick your TV.
+  Press Back on the TV remote to disconnect. Both need the same Wi-Fi, and guest networks usually block this.
+- **TV on its own:** play with the arrows and OK on the TV remote. No phone needed.
+
+The phone talks straight to the TV over the home Wi-Fi (`tv/WifiLink.kt`). Nothing goes over the internet.
+Older Chromecasts that came without a remote can't install apps; use 2 or 3 for those.
+
+## 2. Cable or wireless display
 
 Nothing to set up. Plug in a USB-C to HDMI adapter, or connect a wireless display from the phone's
 display settings, then open the app. The TV picture appears by itself. The page is built into the app, so it needs no internet.
 
 Not every phone can send a picture over USB-C. Check that yours supports "DisplayPort over USB-C" or wireless display.
 
-## 2. Chromecast and Google TV: one-off setup
+## 3. Casting without installing anything on the TV: one-off setup
 
 Google only lets a Chromecast open a page that its developer has registered. Until that is done, the app hides the
 Chromecast button. The registration has to be in your own name, so these steps can't be done for you.
@@ -26,7 +37,7 @@ Chromecast button. The registration has to be in your own name, so these steps c
    cast.appId=ABCD1234
    ```
 
-   Build again. **TV** on the home screen now offers **Find my TV**.
+   Build again. **Play on the TV** on the home screen now offers **Find my Chromecast**.
 6. When you're happy, press **Publish** in the Cast console so it works on every family's TV, not only yours.
 
 ### If the TV isn't found

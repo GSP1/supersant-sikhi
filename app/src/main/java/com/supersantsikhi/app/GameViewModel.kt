@@ -54,6 +54,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var inFront = false
     private var castName: String? = null
     private var displayName: String? = null
+    private var wifiName: String? = null
 
     private val _ui = MutableStateFlow(home())
     val ui: StateFlow<Ui> = _ui
@@ -230,8 +231,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun publish() = toTv(picture())
 
     fun castChanged(name: String?) { castName = name; tvChanged() }
+    fun wifiChanged(name: String?) { wifiName = name; tvChanged() }
     fun displayChanged(name: String?) { displayName = name; tvChanged() }
-    private fun tvChanged() { _ui.update { it.copy(tv = castName ?: displayName) }; music(); publish() }
+    private fun tvChanged() { _ui.update { it.copy(tv = castName ?: wifiName ?: displayName) }; music(); publish() }
 
     fun front(on: Boolean) { inFront = on; if (!on) audio.hush(); music() }
 

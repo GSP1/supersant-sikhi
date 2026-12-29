@@ -6,7 +6,7 @@ that is stitched one row at a time as you get them right. Play alone, or in team
 - 740 questions in five levels, plus The Big Climb through all of them
 - Questions don't repeat until a level has run out, and the answers are in a new order every time
 - Family game for 2 to 6 teams, each at its own level
-- Its own full-screen TV picture: see [docs/TV_SETUP.md](docs/TV_SETUP.md)
+- Runs on phones, tablets and Google TV, with its own full-screen TV picture: see [docs/TV_SETUP.md](docs/TV_SETUP.md)
 - No ads, accounts or tracking
 
 ## Build
@@ -18,7 +18,7 @@ Open the folder in Android Studio, or:
 ./gradlew :app:bundleRelease        # the file Google Play wants
 ```
 
-Built for Android 17 (API 37). Runs on Android 7 and later.
+Built for Android 17 (API 37). Runs on Android 7 and later, and on Google TV and Android TV from the same file.
 
 Without a signing key, release builds use the debug key: fine for your own phones, refused by Google Play. For Play, make
 an upload key in Android Studio and add a `keystore.properties` file next to this one. Git ignores it; keep a safe copy.
@@ -47,7 +47,7 @@ columns for a reviewer's name and notes. **Please have a Granthi or Punjabi scho
 | --- | --- |
 | `app/src/main/java/.../game` | The rules, with no Android in them |
 | `app/src/main/java/.../ui` | The screens |
-| `app/src/main/java/.../tv` | The two links to a TV |
+| `app/src/main/java/.../tv` | The links to a TV |
 | `tv/` | The TV page, also packed inside the app |
 | `content/` | The questions |
 | `art-src/`, `tools/art/` | Character pictures at full size, and the scripts that prepare them |
