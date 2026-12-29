@@ -9,6 +9,12 @@ that is stitched one row at a time as you get them right. Play alone, or in team
 - Runs on phones, tablets and Google TV, with its own full-screen TV picture: see [docs/TV_SETUP.md](docs/TV_SETUP.md)
 - No ads, accounts or tracking
 
+## Download
+
+**[SuperSantSikhi.apk](https://github.com/GSP1/supersant-sikhi/releases/latest/download/SuperSantSikhi.apk)**: the newest version, one file for phones, tablets and Google TV.
+
+On a TV, open that link in a downloader app or web browser, then allow it to install apps when asked.
+
 ## Build
 
 Open the folder in Android Studio, or:
