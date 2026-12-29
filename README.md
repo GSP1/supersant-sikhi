@@ -11,9 +11,10 @@ that is stitched one row at a time as you get them right. Play alone, or in team
 
 ## Download
 
-**[SuperSantSikhi.apk](https://github.com/GSP1/supersant-sikhi/releases/latest/download/SuperSantSikhi.apk)**: the newest version, one file for phones, tablets and Google TV.
+**[supersant.apk](https://github.com/GSP1/supersant-sikhi/raw/main/supersant.apk)**: version 1.2, one file for phones, tablets and Google TV.
 
 On a TV, open that link in a downloader app or web browser, then allow it to install apps when asked.
+After a new release build, copy it over `supersant.apk` so the link stays up to date.
 
 ## Build
 
