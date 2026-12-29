@@ -215,6 +215,12 @@ fun RoundIcon(path: String, label: String, onClick: () -> Unit, face: Color, edg
     Block(onClick, modifier.size(size, size + 4.dp), face, edge, radius = 14.dp, depth = 4.dp, label = label, padding = 0.dp) { Icon(path, tint, size * .46f) }
 }
 
+/** The two heroes are being redrawn. Until their pictures are right the game does without them: set this and `HEROES` in tv/tv.js to true to bring them back. */
+const val HEROES = false
+
+@Composable
+fun Hero(res: Int, modifier: Modifier = Modifier) { if (HEROES) Cast3D(res, modifier) }
+
 @Composable
 fun Cast3D(res: Int, modifier: Modifier = Modifier, label: String? = null, align: Alignment = Alignment.BottomCenter) {
     Image(androidx.compose.ui.res.painterResource(res), label, modifier, contentScale = ContentScale.Fit, alignment = align)

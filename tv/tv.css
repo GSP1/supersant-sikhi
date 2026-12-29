@@ -71,12 +71,12 @@ img { display: block; }
 .cloth canvas { display: block; border-radius: .6rem; }
 .ladder { position: absolute; right: 0; top: 0; bottom: 0; }
 
-.teams { display: grid; grid-gap: 1.6rem; background: rgba(0,0,0,.26); padding: 1.6rem; border-radius: 3.2rem; }
+.teams { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 1.6rem; background: rgba(0,0,0,.26); padding: 1.6rem; border-radius: 3.2rem; }
 .team { border-radius: 2rem; padding: 1.8rem 2.6rem; opacity: .82; }
 .team .t { font: 800 3.7rem/1.1 Paaji; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .team .n { font-size: 5.4rem; margin-top: .4rem; } .team span { font-weight: 500; font-size: 2.8rem; }
 .team.now { opacity: 1; box-shadow: 0 0 0 .7rem #fff; }
-.tight .team { padding: 1rem 2.2rem; display: flex; align-items: center; justify-content: space-between; } .tight .team span { display: none; } .tight .team .n { font-size: 4.4rem; margin: 0 0 0 1rem; }
+.tight .team { padding: 1rem 1.8rem; display: flex; align-items: center; justify-content: space-between; } .tight .team span { display: none; } .tight .team .t { font-size: 3.1rem; } .tight .team .n { font-size: 4.4rem; margin: 0 0 0 1rem; }
 
 /* whose turn */
 .turn .hero { position: absolute; left: 9rem; bottom: 0; height: 88rem; }
@@ -93,3 +93,11 @@ img { display: block; }
 .end .teams { position: absolute; right: 9.6rem; top: 9rem; width: 78rem; }
 .end .team { opacity: 1; display: flex; align-items: center; } .end .team .p { flex: none; width: 7rem; font: 800 6rem/1 Paaji; } .end .team > div { flex: 1; min-width: 0; } .end .team .t { font-size: 4.6rem; } .end .team .n { flex: none; font-size: 6.4rem; margin: 0 0 0 2rem; }
 .end .six .team { padding: 1rem 2.6rem; }
+
+/* Without the heroes, their space goes to the words and the cloth. */
+.plain .lobby .logo { left: 48rem; top: 6rem; width: 96rem; }
+.plain .lobby .sill { height: 50rem; text-align: center; } .plain .lobby .sill canvas { height: 33rem; margin-top: 2rem; }
+.plain .ask h1 { font-size: 8.4rem; } .plain .ask h1.mid { font-size: 7.4rem; } .plain .ask h1.long { font-size: 6rem; }
+.plain .rq { font-size: 5.6rem; } .plain .fact { font-size: 4.4rem; }
+.plain .turn .txt, .plain .turn .row { left: 9.6rem; } .plain .turn .txt { top: 22rem; } .plain .turn h1 { font-size: 17rem; } .plain .turn p { font-size: 5.6rem; }
+.plain .end .txt { top: 26rem; }

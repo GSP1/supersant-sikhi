@@ -1,5 +1,5 @@
-/* Draws the title lettering and the launcher icon.
-   node tools/art/logo_icon.js            (needs Playwright's Chromium)
+/* Draws the title lettering. (The launcher icon is a vector: res/drawable/icon_front.xml.)
+   node tools/art/logo.js            (needs Playwright's Chromium)
    The cast themselves are 3D renders: see cutout.py. */
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -7,12 +7,6 @@ const ROOT = path.resolve(__dirname, '../..'), res = path.join(ROOT, 'app/src/ma
 
 (async () => {
   const b = await chromium.launch(), page = await b.newPage();
-  // Icon: Veer from the shield up. Launchers may crop to the middle 66 of 108, so his face sits inside that.
-  const veer = fs.readFileSync(path.join(ROOT, 'art-src/veer_idle.png')).toString('base64');
-  await page.setViewportSize({ width: 432, height: 432 });
-  await page.setContent(`<body style="margin:0;overflow:hidden"><img src="data:image/png;base64,${veer}" style="position:absolute;width:520px;left:-44px;top:62px">`);
-  await page.waitForFunction(() => document.images[0].complete);
-  await page.screenshot({ path: path.join(res, 'icon_fg.png'), omitBackground: true });
   await page.setViewportSize({ width: 1200, height: 620 });
   const font = fs.readFileSync(path.join(ROOT, 'fonts-src/BalooPaaji2.ttf')).toString('base64');
   const engine = fs.readFileSync(path.join(ROOT, 'tv/phulkari.js'), 'utf8');

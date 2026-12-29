@@ -97,12 +97,18 @@ fun HomeScreen(ui: Ui, onPlay: () -> Unit, onFamily: () -> Unit, onTv: () -> Uni
 @Composable
 private fun Logo(modifier: Modifier) = Cast3D(R.drawable.logo, modifier, "SuperSant Sikhi", Alignment.Center)
 
-/** The two heroes stand behind the cloth, so their lower edge is always covered. */
+/** The two heroes stand behind the cloth, so their lower edge is always covered. Without them, a bagh hangs there instead. */
 @Composable
 private fun Heroes(modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.BottomCenter) {
+    if (!HEROES) {
+        val rows = remember { Phulkari.rows(1699, 5) }
+        val count = (maxHeight / 58.dp).toInt().coerceIn(0, 5)
+        Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { repeat(count) { Band(rows[it + 3], 50.dp) } }
+        return@BoxWithConstraints
+    }
     val h = minOf(maxHeight * .97f, maxWidth * .76f)
-    Cast3D(R.drawable.noor_idle, Modifier.height(h * .95f).offset(x = h * .33f))
-    Cast3D(R.drawable.veer_idle, Modifier.height(h).offset(x = -h * .33f))
+    Hero(R.drawable.noor_idle, Modifier.height(h * .95f).offset(x = h * .33f))
+    Hero(R.drawable.veer_idle, Modifier.height(h).offset(x = -h * .33f))
 }
 
 @Composable
@@ -214,11 +220,11 @@ fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit)
 @Composable
 fun WallScreen(ui: Ui, onBack: () -> Unit) = Page("My cloths", onBack) {
     if (ui.cloths.isEmpty()) Column(
-        Modifier.fillMaxSize().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
+        Modifier.fillMaxSize().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (HEROES) Arrangement.Bottom else Arrangement.Center,
     ) {
         Words("No cloths yet", title(28.sp, Color.White), center = true)
         Words("Each right answer stitches a row of your phulkari. Play a game and it will hang here.", body(18.sp, Color.White, true), Modifier.padding(top = 8.dp, bottom = 20.dp).widthIn(max = 420.dp), center = true)
-        Cast3D(R.drawable.noor_happy, Modifier.fillMaxWidth().heightIn(max = 380.dp))
+        Hero(R.drawable.noor_happy, Modifier.fillMaxWidth().heightIn(max = 380.dp))
     } else LazyVerticalGrid(
         GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 20.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp),

@@ -59,6 +59,10 @@ columns for a reviewer's name and notes. **Please have a Granthi or Punjabi scho
 node tools/check_tv.js                                     # draws the TV page from real messages into app/build/tv
 ```
 
+## The heroes are switched off for now
+
+The boy and girl are being redrawn, so the game runs without them. See [docs/CHARACTERS.md](docs/CHARACTERS.md).
+
 ## Credits
 
 Lettering: Baloo Paaji 2 and Mukta Mahee by Ek Type, under the SIL Open Font License (`fonts-src/`).
