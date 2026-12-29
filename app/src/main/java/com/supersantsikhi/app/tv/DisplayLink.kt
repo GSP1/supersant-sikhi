@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -39,6 +40,7 @@ class DisplayLink(
         screen?.dismiss(); screen = null
         if (display != null) {
             screen = runCatching { TvPresentation(activity, display, snapshot).apply { show() } }.getOrNull()
+            screen?.setOnDismissListener { gone -> if (screen === gone) { screen = null; onChange(null) } }
         }
         onChange(if (screen != null) display?.name else null)
     }
@@ -65,6 +67,8 @@ private class TvPresentation(context: Context, display: Display, private val sna
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = files.shouldInterceptRequest(request.url)
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+                // If Android runs short of memory and drops the page, close the TV picture and let the game go on.
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { dismiss(); return true }
                 override fun onPageFinished(view: WebView, url: String) { loaded = true; show(snapshot()) }
             }
             loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/index.html?local=1")

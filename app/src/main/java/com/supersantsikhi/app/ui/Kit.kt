@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.supersantsikhi.app.R
@@ -119,9 +120,9 @@ object Icons {
 }
 
 @Composable
-fun Icon(path: String, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) {
+fun Icon(path: String, tint: Color, size: Dp = 24.dp) {
     val p = remember(path) { PathParser().parsePathString(path).toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd } }
-    Canvas(modifier.size(size)) { scale(this.size.width / 24f, pivot = Offset.Zero) { drawPath(p, tint) } }
+    Canvas(Modifier.size(size)) { scale(this.size.width / 24f, pivot = Offset.Zero) { drawPath(p, tint) } }
 }
 
 // ---------- cloth ----------
@@ -203,7 +204,7 @@ fun Block(
     ) {
         Box(Modifier.matchParentSize().padding(top = depth).background(edge, shape))
         Row(
-            Modifier.padding(bottom = depth).offset(y = drop).background(face, shape).padding(horizontal = padding),
+            Modifier.padding(bottom = depth).offset { IntOffset(0, drop.roundToPx()) }.background(face, shape).padding(horizontal = padding),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically, content = content,
         )
     }

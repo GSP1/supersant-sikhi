@@ -13,17 +13,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.supersantsikhi.app.GameViewModel
 import com.supersantsikhi.app.Screen
@@ -65,11 +69,16 @@ fun App(vm: GameViewModel, tv: TvActions) = Sized {
 }
 
 @Composable
-private fun Sheet(name: String, onClose: () -> Unit, content: @Composable () -> Unit) = Dialog(onClose) {
-    Column(
-        Modifier.widthIn(max = 440.dp).background(Cotton, RoundedCornerShape(22.dp)).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) { Words(name, title(26.sp, Ink), Modifier.semantics { heading() }); content() }
+private fun Sheet(name: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    val density = LocalDensity.current // a dialog is its own window, so carry the tablet size across
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+        CompositionLocalProvider(LocalDensity provides density) {
+            Column(
+                Modifier.padding(18.dp).widthIn(max = 420.dp).background(Cotton, RoundedCornerShape(22.dp)).verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { Words(name, title(26.sp, Ink), Modifier.semantics { heading() }); content() }
+        }
+    }
 }
 
 @Composable
@@ -98,6 +107,6 @@ private fun Way(name: String, how: String, button: String, onClick: () -> Unit) 
 ) {
     Words(name, title(19.sp, Ink)); Words(how, body(16.sp, Ink))
     Block(onClick, Modifier.fillMaxWidth().heightIn(56.dp), Surmai, SurmaiDeep) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.CAST, Color.White, 22.dp); Words(button, title(18.sp, Color.White)) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.CAST, Color.White, 22.dp); Words(button, title(18.sp, Color.White)) }
     }
 }
