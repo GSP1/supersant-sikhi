@@ -16,12 +16,18 @@ const server = http.createServer((q, r) => {
     page.on('pageerror', e => bad.push(`${f}: ${e}`)); page.on('requestfailed', q => bad.push(`${f}: ${q.url()}`));
     page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) bad.push(`${f}: ${r.status()} ${r.url()}`); });
     await page.goto(url); await page.evaluate(m => { window.SuperSant.show(m); }, read(f)); await page.waitForTimeout(1600);
-    const over = await page.evaluate(() => [...document.querySelectorAll('h1,h2,p,.opt,.fact,.n,.team,.rq,.note,.right-a,.wrong-a,canvas')].filter(e => {
-      const r = e.getBoundingClientRect(); return r.height && getComputedStyle(e).visibility !== 'hidden' && (r.left < 0 || r.top < 20 || r.right > 1921 || r.bottom > 1062) && !e.closest('.sill');
+    const over = await page.evaluate(() => [...document.querySelectorAll('h1,h2,p,.opt,.n,.team,.life,.step,canvas')].filter(e => {
+      const r = e.getBoundingClientRect(); return r.height && getComputedStyle(e).visibility !== 'hidden' && (r.left < 0 || r.top < 20 || r.right > 1921 || r.bottom > 1062);
     }).map(e => `${e.className || e.tagName} ${Math.round(e.getBoundingClientRect().top)}-${Math.round(e.getBoundingClientRect().bottom)}`));
+    // and nothing may spill out of the box or bar it sits in
+    over.push(...await page.evaluate(() => [...document.querySelectorAll('.side, .right, .ask .bar, .opt, .row')].flatMap(b => {
+      const o = b.getBoundingClientRect(); return [...b.querySelectorAll('h1,h2,p,em,.share,.life,.team,.step')].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < o.top || r.bottom > o.bottom || r.left < o.left || r.right > o.right); }).map(e => `${e.className || e.tagName} out of ${b.className}`);
+    })));
     const bare = await page.evaluate(m => {                 // every finished row must really be stitched
-      const c = document.querySelector('.cloth canvas, .right canvas'); if (!c || !m.seed) return [];
-      const g = c.getContext('2d'), done = m.screen === 'game' ? m.done : m.index, h = (c.height - 28 - 14 * 5) / 15, out = [];
+      const steps = document.querySelectorAll('.step canvas').length;
+      if (m.ladder && m.screen === 'game' && steps !== m.done) return [`ladder shows ${steps} stitches, not ${m.done}`];
+      const c = document.querySelector('.cloth canvas'); if (!c || !m.seed) return [];
+      const g = c.getContext('2d'), done = m.index, h = (c.height - 28 - 14 * 5) / 15, out = [];
       for (let i = 0; i < done; i++) { const d = g.getImageData(40, 14 + (14 - i) * (h + 5), 200, h).data, set = new Set(); for (let k = 0; k < d.length; k += 4) set.add(d[k] << 16 | d[k + 1] << 8 | d[k + 2]); if (set.size < 12) out.push(i + 1); }
       return out;
     }, read(f));

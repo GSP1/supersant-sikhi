@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -57,101 +58,72 @@ import java.util.Date
 
 @Composable
 fun HomeScreen(ui: Ui, onPlay: () -> Unit, onFamily: () -> Unit, onTv: () -> Unit, onWall: () -> Unit, onSettings: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().khaddar(Ferozi)) {
+    BoxWithConstraints(Modifier.fillMaxSize().stage().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val wide = maxWidth > maxHeight
-        val panel: @Composable (Modifier) -> Unit = { m ->
-            Column(m.khaddar(Surmai)) {
-                Band(remember { Phulkari.rows(1469, Level.EXPERT.skip)[2] }, 30.dp, Modifier.padding(top = 6.dp))
-                Column(
-                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.onlyBottom()).padding(20.dp, 14.dp, 20.dp, 14.dp).widthIn(max = 460.dp).align(Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Block(onPlay, Modifier.fillMaxWidth().heightIn(76.dp), Haldi, HaldiDeep, radius = 20.dp, depth = 8.dp) {
-                        Icon(Icons.PLAY, Ink, 26.dp); Spacer(Modifier.size(12.dp)); Words("Play", title(32.sp, Ink))
-                    }
-                    Block(onFamily, Modifier.fillMaxWidth().heightIn(62.dp), Rani, RaniDeep, radius = 18.dp) {
-                        Icon(Icons.PEOPLE, Color.White, 28.dp); Spacer(Modifier.size(12.dp)); Words("Family game", title(23.sp, Color.White))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Small(Icons.CAST, if (ui.tv != null) "On TV" else "TV", if (ui.tv != null) Haldi else Cotton, if (ui.tv != null) HaldiDeep else CottonDeep, Modifier.weight(1f), onTv)
-                        Small(Icons.CLOTH, "My cloths", Cotton, CottonDeep, Modifier.weight(1f), onWall)
-                        Small(Icons.GEAR, "Settings", Cotton, CottonDeep, Modifier.weight(1f), onSettings)
-                    }
+        val low = maxHeight < 700.dp
+        val menu: @Composable () -> Unit = {
+            Column(Modifier.widthIn(max = 480.dp).padding(18.dp, 8.dp, 18.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(if (low) 10.dp else 14.dp)) {
+                Block(onPlay, Modifier.fillMaxWidth().wire().heightIn(if (low) 66.dp else 78.dp), Kesri, KesriLight) {
+                    Icon(Icons.PLAY, Dark, 24.dp); Spacer(Modifier.size(12.dp)); Words("Play", title(31.sp, Dark))
+                }
+                Choice(Icons.PEOPLE, "Family game", onFamily)
+                Choice(Icons.CAST, if (ui.tv != null) "Playing on the TV" else "Play on the TV", onTv, if (ui.tv != null) Leaf else Kesri)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Choice(Icons.CLOTH, "My cloths", onWall, modifier = Modifier.weight(1f), small = true)
+                    Choice(Icons.GEAR, "Settings", onSettings, modifier = Modifier.weight(1f), small = true)
                 }
             }
         }
-        if (wide) Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1.1f).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.onlyTopStart()), horizontalAlignment = Alignment.CenterHorizontally) {
-                Logo(Modifier.padding(top = 14.dp).fillMaxWidth(.72f).widthIn(max = 420.dp))
-                Heroes(Modifier.weight(1f).fillMaxWidth())
-            }
-            Box(Modifier.weight(1f).fillMaxHeight().khaddar(Surmai), contentAlignment = Alignment.Center) { panel(Modifier.fillMaxWidth()) }
-        } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Logo(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.onlyTopStart()).padding(top = 18.dp).fillMaxWidth(.82f).widthIn(max = 460.dp))
-            Heroes(Modifier.weight(1f).fillMaxWidth())
-            panel(Modifier.fillMaxWidth())
-        }
+        if (wide) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Marquee(Modifier.weight(1.1f).fillMaxHeight()); Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { menu() }
+        } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { Marquee(Modifier.weight(1f).fillMaxWidth()); menu() }
+    }
+}
+
+/** The title over the shield, or over the two heroes once they are ready. */
+@Composable
+private fun Marquee(modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+    val h = maxHeight; val w = maxWidth
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(h * .05f)) {
+        Cast3D(R.drawable.logo, Modifier.widthIn(max = minOf(w * .84f, h * .9f, 460.dp)), "SuperSant Sikhi", Alignment.Center)
+        if (HEROES) Box(Modifier.height(h * .55f), contentAlignment = Alignment.BottomCenter) {
+            Hero(R.drawable.noor_idle, Modifier.height(h * .52f).offset(x = h * .18f)); Hero(R.drawable.veer_idle, Modifier.height(h * .55f).offset(x = -h * .18f))
+        } else Shield(minOf(h * .42f, w * .52f, 260.dp))
     }
 }
 
 @Composable
-private fun Logo(modifier: Modifier) = Cast3D(R.drawable.logo, modifier, "SuperSant Sikhi", Alignment.Center)
-
-/** The two heroes stand behind the cloth, so their lower edge is always covered. Without them, a bagh hangs there instead. */
-@Composable
-private fun Heroes(modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.BottomCenter) {
-    if (!HEROES) {
-        val rows = remember { Phulkari.rows(1699, 5) }
-        val count = (maxHeight / 58.dp).toInt().coerceIn(0, 5)
-        Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { repeat(count) { Band(rows[it + 3], 50.dp) } }
-        return@BoxWithConstraints
-    }
-    val h = minOf(maxHeight * .97f, maxWidth * .76f)
-    Hero(R.drawable.noor_idle, Modifier.height(h * .95f).offset(x = h * .33f))
-    Hero(R.drawable.veer_idle, Modifier.height(h).offset(x = -h * .33f))
-}
-
-@Composable
-private fun Small(icon: String, text: String, face: Color, edge: Color, modifier: Modifier, onClick: () -> Unit) =
-    Block(onClick, modifier.heightIn(66.dp), face, edge, radius = 16.dp, padding = 4.dp) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Icon(icon, Surmai, 24.dp); Words(text, body(14.sp, Surmai, true), maxLines = 1)
-        }
+private fun Choice(icon: String, text: String, onClick: () -> Unit, tint: Color = Kesri, modifier: Modifier = Modifier.fillMaxWidth(), small: Boolean = false) =
+    Block(onClick, modifier.then(if (small) Modifier else Modifier.wire()).heightIn(if (small) 50.dp else 56.dp), padding = 14.dp) {
+        Icon(icon, tint, if (small) 20.dp else 24.dp); Spacer(Modifier.size(10.dp)); Words(text, title(if (small) 17.sp else 21.sp, Pale), maxLines = 1)
     }
 
 /** Title bar and page used by everything behind the home screen. */
 @Composable
 fun Page(name: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().khaddar(Ferozi).windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().stage().windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.BACK, "Back", onBack, Cotton, CottonDeep, Surmai)
-            Words(name, title(28.sp, Color.White), Modifier.padding(start = 14.dp).semantics { heading() })
+            RoundIcon(Icons.BACK, "Back", onBack)
+            Words(name, title(28.sp, Pale), Modifier.padding(start = 14.dp).semantics { heading() })
         }
         content()
     }
 }
 
 @Composable
-fun LevelsScreen(ui: Ui, onBack: () -> Unit, onPick: (Level) -> Unit) = Page("Pick your cloth", onBack) {
+fun LevelsScreen(ui: Ui, onBack: () -> Unit, onPick: (Level) -> Unit) = Page("Pick your level", onBack) {
     Column(
         Modifier.widthIn(max = 620.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 2.dp, 16.dp, 18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Level.entries.forEach { l ->
-            val row = remember(l) { Phulkari.rows(300 + l.ordinal * 7, l.skip)[l.ordinal + 1] }
-            Block({ onPick(l) }, Modifier.fillMaxWidth().heightIn(98.dp), l.ground, l.shadow, radius = 14.dp, depth = 7.dp, padding = 0.dp) {
-                Column(Modifier.weight(1f)) {
-                    Row(Modifier.padding(16.dp, 11.dp, 14.dp, 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Words(l.title, title(25.sp, Color.White)); Words(l.blurb, body(15.sp, Color.White))
-                        }
-                        val best = ui.best[l.ordinal]
-                        if (best > 0) Column(Modifier.padding(start = 10.dp), horizontalAlignment = Alignment.End) {
-                            Words("Best", body(13.sp, Color.White)); Words(points(best), title(19.sp, Color(0xFFFFD166)))
-                        }
-                    }
-                    Band(row, 22.dp, Modifier.padding(bottom = 7.dp))
+        Level.entries.forEachIndexed { n, l ->
+            Block({ onPick(l) }, Modifier.fillMaxWidth().wire().heightIn(86.dp), padding = 22.dp) {
+                Words(if (l == Level.CLIMB) "1-5" else "${n + 1}", title(if (l == Level.CLIMB) 20.sp else 28.sp, Kesri), Modifier.widthIn(min = 38.dp))
+                Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Words(l.title, title(23.sp, Pale)); Words(l.blurb, body(15.sp, Pale))
                 }
+                val best = ui.best[l.ordinal]
+                if (best > 0) Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) { Words("Best", body(13.sp, Pale)); Words(points(best), title(18.sp, Kesri)) }
             }
         }
     }
@@ -171,26 +143,26 @@ fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit)
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Words("Every team picks its own level, so little ones and grown-ups can play fairly.", body(17.sp, Color.White, true))
+            Words("Every team picks its own level, so little ones and grown-ups can play fairly.", body(17.sp, Pale, true))
             teams.forEachIndexed { i, t ->
-                Column(Modifier.fillMaxWidth().background(Cotton, RoundedCornerShape(16.dp)).padding(12.dp, 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().box().padding(12.dp, 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(14.dp, 40.dp).background(TEAM_COLOURS[t.colour], RoundedCornerShape(5.dp)))
                         BasicTextField(
                             t.name, { v -> teams[i] = t.copy(name = v.replace("\n", "").take(16)) },
                             Modifier.weight(1f).heightIn(48.dp).padding(start = 12.dp, end = 8.dp).semantics { contentDescription = "Name of team ${i + 1}" },
-                            textStyle = title(21.sp, Ink), singleLine = true, cursorBrush = SolidColor(Rani),
-                            decorationBox = { f -> Box(contentAlignment = Alignment.CenterStart) { if (t.name.isEmpty()) Words(TEAM_NAMES[t.colour], title(21.sp, Color(0xFF8A7A6A))); f() } },
+                            textStyle = title(21.sp, Pale), singleLine = true, cursorBrush = SolidColor(Kesri),
+                            decorationBox = { f -> Box(contentAlignment = Alignment.CenterStart) { if (t.name.isEmpty()) Words(TEAM_NAMES[t.colour], title(21.sp, Line)); f() } },
                         )
-                        if (teams.size > 2) RoundIcon(Icons.CLOSE, "Remove ${t.name}", { teams.removeAt(i) }, Color(0xFFEFE3CE), CottonDeep, Ink)
+                        if (teams.size > 2) RoundIcon(Icons.CLOSE, "Remove ${t.name}", { teams.removeAt(i) })
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val step = { d: Int -> teams[i] = t.copy(level = Level.single[(t.level.ordinal + d + 5) % 5]) }
-                        RoundIcon(Icons.BACK, "Easier level for ${t.name}", { step(-1) }, Color(0xFFEFE3CE), CottonDeep, Ink)
+                        RoundIcon(Icons.BACK, "Easier level for ${t.name}", { step(-1) })
                         Box(Modifier.weight(1f).height(48.dp).background(t.level.ground, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                            Words(t.level.title, title(20.sp, Color.White))
+                            Words(t.level.title, title(20.sp, Pale))
                         }
-                        RoundIcon(Icons.NEXT, "Harder level for ${t.name}", { step(1) }, Color(0xFFEFE3CE), CottonDeep, Ink)
+                        RoundIcon(Icons.NEXT, "Harder level for ${t.name}", { step(1) })
                     }
                 }
             }
@@ -198,22 +170,22 @@ fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit)
                 {
                     val c = TEAM_COLOURS.indices.first { n -> teams.none { it.colour == n } }
                     teams.add(Team(TEAM_NAMES[c], c, Level.EASY))
-                }, Modifier.fillMaxWidth().heightIn(56.dp), Surmai, SurmaiDeep,
-            ) { Icon(Icons.PLUS, Color.White, 20.dp); Spacer(Modifier.size(10.dp)); Words("Add a team", title(19.sp, Color.White)) }
+                }, Modifier.fillMaxWidth().heightIn(56.dp), Panel, Line,
+            ) { Icon(Icons.PLUS, Pale, 20.dp); Spacer(Modifier.size(10.dp)); Words("Add a team", title(19.sp, Pale)) }
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Words("Rounds", title(21.sp, Color.White), Modifier.weight(1f))
+                Words("Rounds", title(21.sp, Pale), Modifier.weight(1f))
                 listOf(3, 5, 8).forEach { n ->
                     val on = n == rounds
-                    Block({ rounds = n }, Modifier.size(64.dp, 54.dp), if (on) Haldi else Cotton, if (on) HaldiDeep else CottonDeep, radius = 14.dp, depth = 5.dp, padding = 0.dp, label = "$n rounds" + if (on) ", chosen" else "") {
-                        Words("$n", title(22.sp, Ink))
+                    Block({ rounds = n }, Modifier.size(56.dp), if (on) Kesri else Panel, if (on) KesriLight else Line, padding = 0.dp, shape = CircleShape, label = "$n rounds" + if (on) ", chosen" else "") {
+                        Words("$n", title(22.sp, if (on) Dark else Pale))
                     }
                 }
             }
         }
         Block(
             { onStart(teams.map { if (it.name.isBlank()) it.copy(name = TEAM_NAMES[it.colour]) else it.copy(name = it.name.trim()) }, rounds) },
-            Modifier.padding(16.dp, 10.dp, 16.dp, 14.dp).fillMaxWidth().heightIn(70.dp), Rani, RaniDeep, radius = 20.dp, depth = 7.dp,
-        ) { Words("Start", title(27.sp, Color.White)) }
+            Modifier.padding(16.dp, 10.dp, 16.dp, 14.dp).fillMaxWidth().heightIn(70.dp), Kesri, KesriLight,
+        ) { Words("Start", title(27.sp, Dark)) }
     }
 }
 
@@ -222,8 +194,8 @@ fun WallScreen(ui: Ui, onBack: () -> Unit) = Page("My cloths", onBack) {
     if (ui.cloths.isEmpty()) Column(
         Modifier.fillMaxSize().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (HEROES) Arrangement.Bottom else Arrangement.Center,
     ) {
-        Words("No cloths yet", title(28.sp, Color.White), center = true)
-        Words("Each right answer stitches a row of your phulkari. Play a game and it will hang here.", body(18.sp, Color.White, true), Modifier.padding(top = 8.dp, bottom = 20.dp).widthIn(max = 420.dp), center = true)
+        Words("No cloths yet", title(28.sp, Pale), center = true)
+        Words("Each right answer stitches a row of your phulkari. Play a game and it will hang here.", body(18.sp, Pale, true), Modifier.padding(top = 8.dp, bottom = 20.dp).widthIn(max = 420.dp), center = true)
         Hero(R.drawable.noor_happy, Modifier.fillMaxWidth().heightIn(max = 380.dp))
     } else LazyVerticalGrid(
         GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 20.dp),
@@ -233,8 +205,8 @@ fun WallScreen(ui: Ui, onBack: () -> Unit) = Page("My cloths", onBack) {
             val l = Level.entries[c.level.coerceIn(0, 5)]
             Column(Modifier.semantics(true) {}) {
                 ClothPiece(c.seed, l, c.rows, 11.dp, Modifier.fillMaxWidth())
-                Words("${l.title}, ${points(c.points)}", body(16.sp, Color.White, true), Modifier.padding(top = 7.dp))
-                Words(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(c.at)), body(14.sp, Color.White))
+                Words("${l.title}, ${points(c.points)}", body(16.sp, Pale, true), Modifier.padding(top = 7.dp))
+                Words(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(c.at)), body(14.sp, Pale))
             }
         }
     }
@@ -251,33 +223,33 @@ fun SettingsScreen(ui: Ui, onBack: () -> Unit, onChange: (Settings) -> Unit, onF
         Toggle("Thinking music", "Plays while you work out the answer", s.music) { onChange(s.copy(music = it)) }
         Toggle("Read questions aloud", "For children who are still learning to read", s.readAloud) { onChange(s.copy(readAloud = it)) }
         Toggle("Clock", "Turn it off for a slower game", s.timer) { onChange(s.copy(timer = it)) }
-        Column(Modifier.fillMaxWidth().background(Cotton, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Words("Question pile", title(20.sp, Ink))
-            Words("You've seen ${minOf(ui.asked, ui.bank)} of ${ui.bank}. New ones always come first.", body(16.sp, Ink))
+        Column(Modifier.fillMaxWidth().box().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Words("Question pile", title(20.sp, Pale))
+            Words("You've seen ${minOf(ui.asked, ui.bank)} of ${ui.bank}. New ones always come first.", body(16.sp, Pale))
             var sure by remember { mutableStateOf(false) }
-            Block({ if (sure) { onFresh(); sure = false } else sure = true }, Modifier.fillMaxWidth().heightIn(56.dp), if (sure) Rani else Surmai, if (sure) RaniDeep else SurmaiDeep) {
-                Words(if (sure) "Tap again to shuffle them all back" else "Shuffle all questions back in", body(16.sp, Color.White, true), center = true)
+            Block({ if (sure) { onFresh(); sure = false } else sure = true }, Modifier.fillMaxWidth().heightIn(56.dp), if (sure) Kesri else PanelUp, if (sure) KesriLight else Line) {
+                Words(if (sure) "Tap again to shuffle them all back" else "Shuffle all questions back in", body(16.sp, if (sure) Dark else Pale, true), center = true)
             }
         }
         Words(
             "Everything stays on this device. No ads, no accounts, no tracking. The questions were written for children and families. If a teacher or Granthi you trust says something different, follow them.",
-            body(15.sp, Color.White), Modifier.padding(4.dp),
+            body(15.sp, Pale), Modifier.padding(4.dp),
         )
     }
 }
 
 @Composable
 private fun Toggle(name: String, about: String, on: Boolean, set: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().background(Cotton, RoundedCornerShape(16.dp)).toggleable(on, role = Role.Switch, onValueChange = set).padding(16.dp, 12.dp),
+    Modifier.fillMaxWidth().box().toggleable(on, role = Role.Switch, onValueChange = set).padding(16.dp, 12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Words(name, title(20.sp, Ink)); Words(about, body(15.sp, Ink))
+        Words(name, title(20.sp, Pale)); Words(about, body(15.sp, Pale))
     }
     Box(
-        Modifier.size(64.dp, 36.dp).background(if (on) Right else Color(0xFFCDBFA9), RoundedCornerShape(12.dp)).padding(4.dp),
+        Modifier.size(64.dp, 36.dp).background(if (on) Right else PanelUp, RoundedCornerShape(12.dp)).padding(4.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(Modifier.size(28.dp).background(Color.White, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { if (on) Icon(Icons.CHECK, RightDeep, 18.dp) }
+        Box(Modifier.size(28.dp).background(Pale, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { if (on) Icon(Icons.CHECK, Right, 18.dp) }
     }
 }

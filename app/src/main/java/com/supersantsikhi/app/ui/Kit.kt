@@ -1,23 +1,23 @@
 package com.supersantsikhi.app.ui
 
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +31,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
@@ -51,7 +57,8 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.supersantsikhi.app.R
@@ -60,19 +67,19 @@ import com.supersantsikhi.app.game.Level
 
 // ---------- colour ----------
 
-val Ink = Color(0xFF2B1220)
-val Ferozi = Color(0xFF17A2B0)     // turquoise, the home screens' ground: it sets off kesri and blue
-val FeroziDeep = Color(0xFF0C6F7A)
-val Haldi = Color(0xFFF7A81B)      // marigold
-val HaldiDeep = Color(0xFFC97A00)
-val Cotton = Color(0xFFFFF9EF)
-val CottonDeep = Color(0xFFD9CBB4)
-val Rani = Color(0xFFDB2469)
-val RaniDeep = Color(0xFF981043)
-val Surmai = Color(0xFF24296B)
-val SurmaiDeep = Color(0xFF161A48)
-val Right = Color(0xFF2FA35B)
-val RightDeep = Color(0xFF1B7440)
+val Night = Color(0xFF050A2B)       // the dark edge of the studio
+val Royal = Color(0xFF1F46C8)       // its blue light
+val Panel = Color(0xFF07194A)       // boxes and bars
+val PanelUp = Color(0xFF14327F)     // a box on a box
+val Line = Color(0xFF7F97E6)        // the lit edge round them
+val Kesri = Color(0xFFFF9A1F)
+val KesriLight = Color(0xFFFFD79A)
+val Sky = Color(0xFF35B9F2)         // lifeline rings
+val Pale = Color(0xFFF5F7FF)
+val Dark = Color(0xFF14092B)        // words on kesri
+val Leaf = Color(0xFF7BE59B)
+val Right = Color(0xFF177F41)
+val Wrong = Color(0xFFB3202C)
 
 val Level.ground get() = Color(cloth)
 val Level.shadow get() = Color(deep)
@@ -150,6 +157,33 @@ fun Motif(row: Phulkari.Row, size: Dp, modifier: Modifier = Modifier) {
     Image(image, null, modifier.size(size), filterQuality = FilterQuality.Low)
 }
 
+/** The studio: dark, with a pool of light behind the action and a few soft beams from above. */
+fun Modifier.stage(glow: Color = Royal): Modifier = drawBehind {
+    drawRect(Night)
+    val c = Offset(size.width / 2, size.height * .36f); val r = maxOf(size.width, size.height) * .78f
+    drawRect(Brush.radialGradient(listOf(glow.copy(alpha = .95f), glow.copy(alpha = .5f), glow.copy(alpha = 0f)), c, r))
+    for (k in -3..3) {
+        val top = size.width * (.5f + k * .11f); val foot = size.width * (.5f + k * .46f); val w = size.width * .09f
+        val beam = Path().apply { moveTo(top - w * .12f, 0f); lineTo(top + w * .12f, 0f); lineTo(foot + w, size.height); lineTo(foot - w, size.height); close() }
+        drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = .10f), Color.White.copy(alpha = 0f)), 0f, size.height * .72f))
+    }
+}
+
+/** A bar that comes to a point at both ends, like a stretched phulkari diamond. */
+object Pointed : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val tip = minOf(size.height * .36f, size.width * .12f, with(density) { 26.dp.toPx() }); val h = size.height
+        return Outline.Generic(Path().apply {
+            moveTo(0f, h / 2); lineTo(tip, 0f); lineTo(size.width - tip, 0f); lineTo(size.width, h / 2); lineTo(size.width - tip, h); lineTo(tip, h); close()
+        })
+    }
+}
+
+/** The wire each bar hangs on, running off both sides of the screen. */
+fun Modifier.wire(): Modifier = drawBehind { drawLine(Line.copy(alpha = .75f), Offset(-40.dp.toPx(), size.height / 2), Offset(size.width + 40.dp.toPx(), size.height / 2), 2.dp.toPx()) }
+
+fun Modifier.box(shape: Shape = RoundedCornerShape(12.dp), fill: Color = Panel, edge: Color = Line): Modifier = background(fill, shape).border(2.dp, edge, shape)
+
 /** Khaddar: hand-spun cotton with a faint, slightly uneven weave. */
 fun Modifier.khaddar(ground: Color, dark: Color = Color.Black): Modifier = background(ground).drawBehind {
     val step = 5.dp.toPx()
@@ -182,38 +216,32 @@ fun ClothPiece(seed: Int, level: Level, done: Int, rowHeight: Dp, modifier: Modi
 
 // ---------- controls ----------
 
-/** Everything pressable is a solid block with a visible edge that sinks when pushed. */
+/** Every button is one of the show's bars. It lights up and gives a little when pressed. */
 @Composable
 fun Block(
-    onClick: () -> Unit, modifier: Modifier = Modifier, face: Color = Cotton, edge: Color = CottonDeep,
-    radius: Dp = 16.dp, depth: Dp = 6.dp, enabled: Boolean = true, label: String? = null,
-    padding: Dp = 14.dp, sunk: Boolean = false, content: @Composable RowScope.() -> Unit,
+    onClick: () -> Unit, modifier: Modifier = Modifier, face: Color = Panel, edge: Color = Line, shape: Shape = Pointed,
+    enabled: Boolean = true, label: String? = null, padding: Dp = 20.dp, content: @Composable RowScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
-    val drop by animateDpAsState(if (pressed || sunk) depth - 1.dp else 0.dp, spring(stiffness = Spring.StiffnessHigh), label = "press")
-    val shape = RoundedCornerShape(radius)
-    Box(
-        modifier
-            .clickable(source, null, enabled = enabled, role = Role.Button) {
-                haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onClick()
-            }
-            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
-        propagateMinConstraints = true,
-    ) {
-        Box(Modifier.matchParentSize().padding(top = depth).background(edge, shape))
-        Row(
-            Modifier.padding(bottom = depth).offset { IntOffset(0, drop.roundToPx()) }.background(face, shape).padding(horizontal = padding),
-            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically, content = content,
-        )
-    }
+    val give by animateFloatAsState(if (pressed) .965f else 1f, spring(stiffness = Spring.StiffnessHigh), label = "press")
+    Row(
+        modifier.graphicsLayer { scaleX = give; scaleY = give }
+            .box(shape, if (pressed && face == Panel) PanelUp else face, edge)
+            .clickable(source, null, enabled = enabled, role = Role.Button) { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onClick() }
+            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+            .padding(horizontal = padding),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically, content = content,
+    )
 }
 
 @Composable
-fun RoundIcon(path: String, label: String, onClick: () -> Unit, face: Color, edge: Color, tint: Color, modifier: Modifier = Modifier, size: Dp = 48.dp) {
-    Block(onClick, modifier.size(size, size + 4.dp), face, edge, radius = 14.dp, depth = 4.dp, label = label, padding = 0.dp) { Icon(path, tint, size * .46f) }
-}
+fun RoundIcon(path: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 48.dp) =
+    Block(onClick, modifier.size(size), shape = CircleShape, label = label, padding = 0.dp) { Icon(path, Pale, size * .42f) }
+
+@Composable
+fun Shield(size: Dp, modifier: Modifier = Modifier) = Image(androidx.compose.ui.res.painterResource(R.drawable.shield), null, modifier.size(size))
 
 /** The two heroes are being redrawn. Until their pictures are right the game does without them: set this and `HEROES` in tv/tv.js to true to bring them back. */
 const val HEROES = false
@@ -242,5 +270,5 @@ fun Sized(content: @Composable () -> Unit) {
     val d = LocalDensity.current
     val short = minOf(window.width, window.height) / d.density
     val k = (short / 560f).coerceIn(1f, 1.5f)
-    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale), content = content)
+    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), content = content)
 }

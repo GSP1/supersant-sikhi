@@ -1,17 +1,18 @@
 package com.supersantsikhi.app.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -42,17 +44,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import com.supersantsikhi.app.R
 import com.supersantsikhi.app.art.Phulkari
 import com.supersantsikhi.app.game.GameState
+import com.supersantsikhi.app.game.LADDER
 import com.supersantsikhi.app.game.Lifeline
 import com.supersantsikhi.app.game.Mode
 import com.supersantsikhi.app.game.Phase
@@ -86,302 +95,328 @@ fun PlayScreen(s: GameState, act: PlayActions) {
 
 // ---------- the question ----------
 
+/** The studio lights follow the game: down while an answer is locked in, up in green when it is right. */
 @Composable
-private fun QuestionScreen(s: GameState, act: PlayActions) = BoxWithConstraints(
-    Modifier.fillMaxSize().khaddar(s.cloth.ground).windowInsetsPadding(WindowInsets.safeDrawing),
-) {
-    val shown = s.phase == Phase.REVEALED
-    if (maxWidth > maxHeight && maxWidth > 560.dp) {
-        val low = maxHeight < 480.dp
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            // A phone on its side has no height to spare, so the cloth moves up into the title bar.
-            TopBar(s, act, strip = low)
-            if (!low) Progress(s)
-            Row(Modifier.weight(1f).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    Clock(s)
-                    Question(s, Modifier.weight(1f).fillMaxWidth(), portrait = !low && !shown)
-                    if (shown) Verdict(s, if (low) 118.dp else 190.dp) else { Aside(s, act); Lifelines(s, act) }
-                }
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (low) 6.dp else 10.dp, Alignment.CenterVertically)) {
-                    if (shown) Learn(s, act, Modifier) else { Answers(s, act, if (low) 47.dp else 60.dp); LockIn(s, act, if (low) 52.dp else 62.dp) }
-                }
-            }
+private fun QuestionScreen(s: GameState, act: PlayActions) {
+    val glow by animateColorAsState(
+        when { s.phase == Phase.LOCKED -> Color(0xFF13297C); s.phase != Phase.REVEALED -> Royal; s.wasRight -> Color(0xFF12805A); else -> Color(0xFF55307F) }, tween(500), label = "lights",
+    )
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().stage(glow).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        val wide = maxWidth > maxHeight && maxWidth > 560.dp
+        val low = maxHeight < if (wide) 480.dp else 700.dp
+        val side = if (wide) 20.dp else if (maxWidth > 600.dp) 40.dp else 14.dp
+        val gap = if (low) 8.dp else 12.dp
+        Column(Modifier.fillMaxSize().padding(horizontal = side).padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+            if (!(wide && low)) TopBar(s, act)
+            if (wide) StageWide(s, act, low, Modifier.weight(1f)) else StageTall(s, act, low, Modifier.weight(1f))
+            Question(s, if (low) (if (wide) 66.dp else 88.dp) else (if (wide) 96.dp else 118.dp))
+            Answers(s, act, if (low) 48.dp else 58.dp, wide)
+            if (s.phase == Phase.REVEALED) Onward(s, act, if (low) 48.dp else 60.dp) else LockIn(s, act, if (low) 48.dp else 60.dp)
         }
+    }
+}
+
+@Composable
+private fun TopBar(s: GameState, act: PlayActions) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    RoundIcon(Icons.CLOSE, "Leave the game", act.quit)
+    Where(s, Modifier.weight(1f))
+    RoundIcon(Icons.SPEAKER, "Read it aloud", act.aloud)
+}
+
+@Composable
+private fun Where(s: GameState, modifier: Modifier) = Column(modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    if (s.mode == Mode.FAMILY) {
+        Words(s.team.name, title(21.sp, Pale), maxLines = 1)
+        Words("Round ${s.round} of ${s.rounds}, for ${points(s.stake)}", body(15.sp, Pale), maxLines = 1)
     } else {
-        val tight = maxHeight < 700.dp
-        val side = if (maxWidth > 600.dp) 40.dp else 16.dp
-        val half = maxHeight * .72f
-        Column(Modifier.fillMaxSize().padding(horizontal = side)) {
-            // A short phone lends its title bar to messages, so the question never loses its place.
-            val message = !shown && s.selected == null && (s.sangatTalk || s.bibi != null || s.retry)
-            if (tight && message) Box(Modifier.padding(top = 8.dp)) { Aside(s, act) } else { TopBar(s, act); Progress(s) }
-            Clock(s)
-            Question(s, Modifier.weight(1f).fillMaxWidth(), portrait = !tight && !shown)
-            if (shown) Column(Modifier.heightIn(max = half)) { Verdict(s, if (tight) 118.dp else 150.dp); Learn(s, act, Modifier.weight(1f, fill = false)) } else {
-                if (!tight) Aside(s, act)
-                Answers(s, act, if (tight) 50.dp else 58.dp, hideGone = tight)
-                Spacer(Modifier.height(10.dp))
-                // On a short phone the two rows take turns in one place: help first, then the lock.
-                if (!tight || s.selected != null) LockIn(s, act, 60.dp)
-                if (!tight) Spacer(Modifier.height(10.dp))
-                if (!tight || s.selected == null) Lifelines(s, act)
-            }
-            Spacer(Modifier.height(10.dp))
+        Words("For ${points(s.stake)}", title(23.sp, Kesri), maxLines = 1)
+        Words("Question ${minOf(s.index + 1, s.total)} of ${s.total}, ${s.level.title}", body(15.sp, Pale), maxLines = 1)
+    }
+}
+
+private val GameState.speaking get() = phase != Phase.REVEALED && (sangatTalk || bibi != null || retry)
+
+/** Upright: lifelines on the left, shield and clock in the middle, the points on the right. */
+@Composable
+private fun StageTall(s: GameState, act: PlayActions, low: Boolean, modifier: Modifier) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    if (s.phase == Phase.REVEALED) {
+        Learned(s, Modifier.weight(1f).fillMaxHeight())
+        if (!low) Ladder(s, Modifier.width(134.dp).fillMaxHeight())
+    } else {
+        Lifelines(s, act, if (low) 2 else 1, Modifier.width(if (low) 128.dp else 76.dp).fillMaxHeight())
+        if (s.speaking) Aside(s, act, Modifier.weight(1f).fillMaxHeight()) else {
+            Middle(s, !low, Modifier.weight(1f).fillMaxHeight())
+            Ladder(s, Modifier.width(if (low) 122.dp else 134.dp).fillMaxHeight())
         }
     }
 }
 
+/** On its side, or on a tablet: the same three, with room to spread. */
 @Composable
-private fun TopBar(s: GameState, act: PlayActions, strip: Boolean = false) = Row(
-    Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+private fun StageWide(s: GameState, act: PlayActions, low: Boolean, modifier: Modifier) = Row(
+    modifier.fillMaxWidth().padding(top = if (low) 8.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
-    RoundIcon(Icons.CLOSE, "Leave the game", act.quit, s.cloth.shadow, Color.Black.copy(alpha = .35f), Color.White)
-    Column(Modifier.weight(if (strip) .62f else 1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        if (s.mode == Mode.FAMILY) {
-            Words(s.team.name, title(21.sp, Color.White), maxLines = 1)
-            Words("Round ${s.round} of ${s.rounds}, ${points(s.points)} points", body(15.sp, Color.White), maxLines = 1)
-        } else {
-            Words("For ${points(s.stake)}", title(23.sp, Color(0xFFFFD166)), maxLines = 1)
-            Words("Question ${minOf(s.index + 1, s.total)} of ${s.total}, ${s.level.title}", body(15.sp, Color.White), maxLines = 1)
-        }
+    if (low) Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly) {
+        RoundIcon(Icons.CLOSE, "Leave the game", act.quit); RoundIcon(Icons.SPEAKER, "Read it aloud", act.aloud)
     }
-    if (strip) Box(Modifier.weight(1f).padding(end = 12.dp)) { Progress(s) }
-    RoundIcon(Icons.SPEAKER, "Read it aloud", act.aloud, s.cloth.shadow, Color.Black.copy(alpha = .35f), Color.White)
+    if (s.phase == Phase.REVEALED) Learned(s, Modifier.weight(1f).fillMaxHeight()) else {
+        Lifelines(s, act, 2, Modifier.width(if (low) 190.dp else 230.dp).fillMaxHeight())
+        if (s.speaking) Aside(s, act, Modifier.weight(1f).fillMaxHeight()) else if (low && !s.timed) Shield(104.dp, Modifier.weight(1f)) else Middle(s, !low, Modifier.weight(1f).fillMaxHeight())
+    }
+    if (!s.speaking) Ladder(s, Modifier.width(if (low) 170.dp else 230.dp).fillMaxHeight())
 }
 
-/** The cloth so far. Rows 5, 10 and 15 are knotted off: once stitched, their points are safe. */
 @Composable
-private fun Progress(s: GameState) {
+private fun Middle(s: GameState, both: Boolean, modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+    val two = both && s.timed && maxHeight > 190.dp
+    val size = minOf(maxWidth, if (two) (maxHeight - 14.dp) / 2 else maxHeight, 190.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (two || !s.timed) Shield(size)
+        if (s.timed) Clock(s, size)
+    }
+}
+
+/** A ring of stitches. One comes undone every second. */
+@Composable
+private fun Clock(s: GameState, size: Dp) {
+    val full = s.cloth.seconds.coerceAtLeast(1)
+    val low = s.timeLeft <= 5
+    Box(Modifier.size(size).clearAndSetSemantics { contentDescription = if (s.sangatTalk) "The clock is stopped" else "${s.timeLeft} seconds left" }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = this.size.minDimension / 2; val c = center
+            drawCircle(Night.copy(alpha = .8f), r); drawCircle(Line, r - 1.dp.toPx(), style = Stroke(2.dp.toPx())); drawCircle(Line.copy(alpha = .55f), r * .7f, style = Stroke(1.dp.toPx()))
+            val step = 360f / full
+            for (i in 0 until full) rotate(step * (i + .5f), c) {
+                val on = i < s.timeLeft
+                drawLine(if (!on) Line.copy(alpha = .28f) else if (low) Color(0xFFFF6A5E) else if (i % 5 == 0) KesriLight else Kesri,
+                    Offset(c.x, c.y - r * .92f), Offset(c.x, c.y - r * .76f), (r * 6.283f * .84f / full * .56f), StrokeCap.Round)
+            }
+        }
+        Words("${s.timeLeft}", title((size.value * .36f / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp, if (low) Color(0xFFFFB3AB) else Pale), maxLines = 1)
+    }
+}
+
+/** Fifteen steps to sava lakh, or as many as fit around this one. Climbed steps carry the stitch they earned. */
+@Composable
+private fun Ladder(s: GameState, modifier: Modifier) {
+    if (s.mode == Mode.FAMILY) return Scores(s, modifier)
     val done = s.index + if (s.phase == Phase.REVEALED && s.wasRight) 1 else 0
-    if (s.mode == Mode.FAMILY) return Scores(s)
     val rows = remember(s.seed, s.level) { Phulkari.rows(s.seed, s.level.skip) }
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().background(s.cloth.shadow, RoundedCornerShape(8.dp)).padding(6.dp, 5.dp)
-            .clearAndSetSemantics { contentDescription = "$done of ${s.total} rows stitched" },
-    ) {
-        val cell = minOf(maxWidth / 15, 44.dp)
-        Row(Modifier.align(Alignment.Center)) {
-            for (i in 0 until 15) Column(Modifier.width(cell), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(cell), contentAlignment = Alignment.Center) {
-                    if (i < done) {
-                        val pop = remember(i < done) { Animatable(if (i == done - 1 && s.phase == Phase.REVEALED) .2f else 1f) }
-                        LaunchedEffect(Unit) { pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
-                        Motif(rows[i], cell, Modifier.scale(pop.value))
-                    } else Diamond(cell * if (i == s.index) .62f else .34f, if (i == s.index) Color(0xFFFFD166) else Color.White.copy(alpha = .38f), i != s.index)
+    BoxWithConstraints(modifier.box().padding(vertical = 7.dp).clearAndSetSemantics { contentDescription = "$done of ${s.total} steps climbed, playing for ${points(s.stake)}" }, contentAlignment = Alignment.Center) {
+        val count = (maxHeight / 17.dp).toInt().coerceIn(3, 15)
+        val high = minOf(maxHeight / count, 30.dp)
+        val from = (s.index - count / 3).coerceIn(0, 15 - count)
+        val text = (minOf(high.value * .66f, 18f) / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp
+        Column {
+            for (i in from + count - 1 downTo from) {
+                val here = i == s.index; val ink = if (here) Dark else if (i + 1 in SAFE) Color.White else Kesri
+                Row(Modifier.fillMaxWidth().height(high).padding(horizontal = 4.dp).then(if (here) Modifier.background(Kesri, Pointed) else Modifier).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Words("${i + 1}", title(text, ink).copy(textAlign = TextAlign.End), Modifier.width(high.coerceAtLeast(20.dp)), maxLines = 1)
+                    Box(Modifier.width(high + 4.dp), contentAlignment = Alignment.Center) {
+                        if (i < done) {
+                            val pop = remember { Animatable(if (i == done - 1 && s.phase == Phase.REVEALED) .1f else 1f) }
+                            LaunchedEffect(Unit) { pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
+                            Motif(rows[i], high - 3.dp, Modifier.scale(pop.value).background(if (here) Panel else Color.Transparent))
+                        } else if (here) Diamond(high * .42f, Dark)
+                    }
+                    Words(points(LADDER[i]), title(text, ink), Modifier.weight(1f), maxLines = 1)
                 }
-                Box(Modifier.padding(top = 2.dp).size(cell * .7f, 3.dp).background(if (i + 1 in SAFE) Color(0xFFFFD166) else Color.Transparent, RoundedCornerShape(2.dp)))
             }
         }
     }
 }
 
 @Composable
-private fun Diamond(size: Dp, colour: Color, filled: Boolean = true) = Canvas(Modifier.size(size)) {
-    val w = this.size.width; val p = Path().apply { moveTo(w / 2, 0f); lineTo(w, w / 2); lineTo(w / 2, w); lineTo(0f, w / 2); close() }
-    if (filled) drawPath(p, colour) else drawPath(p, colour, style = Stroke(w * .2f))
+private fun Diamond(size: Dp, colour: Color) = Canvas(Modifier.size(size)) {
+    val w = this.size.width; drawPath(Path().apply { moveTo(w / 2, 0f); lineTo(w, w / 2); lineTo(w / 2, w); lineTo(0f, w / 2); close() }, colour)
 }
 
+/** The teams, in the place where the ladder stands in a solo game. */
 @Composable
-private fun Scores(s: GameState) = Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = .3f), RoundedCornerShape(11.dp)).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+private fun Scores(s: GameState, modifier: Modifier) = Column(modifier.box().padding(7.dp), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
     s.teams.forEachIndexed { i, t ->
         val now = i == s.turn
-        Column(
-            Modifier.weight(1f).background(TEAM_COLOURS[t.colour], RoundedCornerShape(7.dp)).padding(4.dp, 6.dp)
+        Row(
+            Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 48.dp).fillMaxHeight().background(TEAM_COLOURS[t.colour], RoundedCornerShape(7.dp))
+                .then(if (now) Modifier.border(2.dp, Color.White, RoundedCornerShape(7.dp)) else Modifier).padding(horizontal = 7.dp)
                 .semantics(true) { contentDescription = "${t.name}, ${t.points} points" + if (now) ", playing now" else "" },
-            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Words(points(t.points), title(18.sp, Color.White), maxLines = 1)
-            Box(Modifier.padding(top = 4.dp).size(22.dp, 4.dp).background(if (now) Color.White else Color.Transparent, RoundedCornerShape(2.dp)))
+            Words(t.name.removePrefix("Team "), title(14.sp, Color.White), Modifier.weight(1f), maxLines = 1)
+            Words(points(t.points), title(16.sp, Color.White), Modifier.padding(start = 4.dp), maxLines = 1)
         }
     }
 }
 
-/** A length of silk running out through a needle's eye. */
 @Composable
-private fun Clock(s: GameState) {
-    if (!s.timed || s.phase == Phase.REVEALED) return Spacer(Modifier.height(6.dp))
-    val left by animateFloatAsState(s.timeLeft / s.cloth.seconds.coerceAtLeast(1).toFloat(), tween(if (s.timeLeft == s.cloth.seconds) 200 else 1000, easing = LinearEasing), label = "thread")
-    val low = s.timeLeft <= 5
-    Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).clearAndSetSemantics { contentDescription = if (s.sangatTalk) "The clock is stopped" else "${s.timeLeft} seconds left" },
-        verticalAlignment = Alignment.CenterVertically,
+private fun Question(s: GameState, height: Dp) = Box(Modifier.fillMaxWidth().height(height).wire().box(Pointed), contentAlignment = Alignment.Center) {
+    BasicText(
+        s.asked.question.text, Modifier.padding(horizontal = 28.dp, vertical = 8.dp).semantics { heading(); liveRegion = LiveRegionMode.Polite },
+        style = body(26.sp, Color.White, true).copy(textAlign = TextAlign.Center, lineHeight = 1.2.em),
+        autoSize = TextAutoSize.StepBased(13.sp, 26.sp, 1.sp),
+    )
+}
+
+/** Bibi Ji's advice, a forgiven mistake, or the room talking it over. The clock stays in sight. */
+@Composable
+private fun Aside(s: GameState, act: PlayActions, modifier: Modifier) = BoxWithConstraints(modifier.box().semantics { liveRegion = LiveRegionMode.Polite }) {
+    val beside = maxWidth > 330.dp
+    val cramped = maxHeight < 230.dp
+    val art = if (beside) minOf(maxHeight - 28.dp, 110.dp) else if (cramped) 46.dp else minOf(maxHeight * .36f, 110.dp)
+    val bibi = s.bibi?.takeIf { !s.sangatTalk }
+    val clock: @Composable () -> Unit = { if (s.timed) Clock(s, minOf(art, 88.dp)) }
+    val ready: @Composable (Modifier) -> Unit = { m -> if (s.sangatTalk && s.timed) Block(act.endTalk, m.heightIn(48.dp), Kesri, KesriLight) { Words("Ready", title(19.sp, Dark)) } }
+    val words: @Composable (Modifier) -> Unit = { m ->
+        if (bibi != null) BasicText(bibi, m, style = body(19.sp, Pale, true).copy(lineHeight = 1.26.em), autoSize = TextAutoSize.StepBased(12.sp, 19.sp, 1.sp))
+        else Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Words(if (s.sangatTalk) "Ask the room!" else "Chardi kala! Have another go.", title(20.sp, Kesri))
+            if (!s.sangatTalk) Words(when (s.chances) { 0 -> "That was your last second chance."; 1 -> "1 second chance left."; else -> "${s.chances} second chances left." }, body(17.sp, Pale))
+            else if (beside || !cramped) Words("The clock is stopped. Anyone can help.", body(17.sp, Pale))
+        }
+    }
+    if (beside) Row(Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (bibi != null) Bibi(art); words(Modifier.weight(1f)); if (s.sangatTalk && s.timed) ready(Modifier) else clock()
+    } else Column(Modifier.fillMaxSize().padding(if (cramped) 10.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (cramped) 7.dp else 12.dp, Alignment.CenterVertically)) {
+        if (!(cramped && s.sangatTalk)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { if (bibi != null) Bibi(art); clock() }
+        words(Modifier.fillMaxWidth().weight(1f, fill = false)); ready(Modifier.fillMaxWidth())
+    }
+}
+
+/** Head and shoulders in a round frame. */
+@Composable
+private fun Bibi(size: Dp) = Box(Modifier.size(size).clip(CircleShape).background(PanelUp).border(2.dp, Sky, CircleShape), contentAlignment = Alignment.TopCenter) {
+    Cast3D(R.drawable.bibi, Modifier.padding(top = size * .04f).size(size, size * 1.27f).graphicsLayer { scaleX = 1.6f; scaleY = 1.6f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, .03f) }, align = Alignment.TopCenter)
+}
+
+@Composable
+private fun Answers(s: GameState, act: PlayActions, height: Dp, two: Boolean) {
+    val gap = if (height < 55.dp) 6.dp else 9.dp
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        (0..3).chunked(if (two) 2 else 1).forEach { line ->
+            Row(Modifier.wire(), horizontalArrangement = Arrangement.spacedBy(18.dp)) { line.forEach { Answer(s, it, act, height, Modifier.weight(1f)) } }
+        }
+    }
+}
+
+@Composable
+private fun Answer(s: GameState, i: Int, act: PlayActions, height: Dp, modifier: Modifier) {
+    val shown = s.phase == Phase.REVEALED; val busy = s.phase != Phase.ASKING
+    val picked = s.selected == i; val right = shown && i == s.asked.correct; val wrong = shown && picked && !right
+    val gone = i in s.removed && !right
+    val quiet = gone || busy && !picked && !right
+    val face = when { right -> Right; wrong -> Wrong; picked -> Kesri; else -> Panel }
+    val edge = when { right -> Leaf; wrong -> Color(0xFFFF9C94); picked -> KesriLight; gone -> Line.copy(alpha = .4f); else -> Line }
+    val ink = if (picked && !shown) Dark else Color.White
+    val share = s.poll?.get(i)?.takeIf { !gone && !shown }
+    val flash = remember(right) { Animatable(if (right) 1.05f else 1f) }
+    LaunchedEffect(right) { flash.animateTo(1f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMediumLow)) }
+    val option = s.asked.options[i]
+    Block(
+        { act.select(i) }, modifier.heightIn(height).scale(flash.value), face, edge, enabled = !gone && !busy, padding = 0.dp,
+        label = "${"ABCD"[i]}, $option" + when { right -> ", right answer"; wrong -> ", not right"; gone -> ", ruled out"; picked -> ", picked"; else -> "" } + (share?.let { ", $it percent" } ?: ""),
     ) {
-        Canvas(Modifier.weight(1f).height(16.dp)) {
-            val y = size.height / 2; val needle = 34.dp.toPx(); val end = (size.width - needle) * left
-            drawLine(Color.Black.copy(alpha = .22f), Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
-            drawLine(if (low) Color.White else Color(0xFFFFC23D), Offset(3.dp.toPx(), y), Offset(end + 3.dp.toPx(), y), 7.dp.toPx(), StrokeCap.Round)
-            val n = Path().apply { moveTo(end, y); quadraticTo(end + 5.dp.toPx(), y - 5.dp.toPx(), end + needle, y); quadraticTo(end + 5.dp.toPx(), y + 5.dp.toPx(), end, y); close() }
-            drawPath(n, Color(0xFFE9EDF2))
-        }
-        Words("${s.timeLeft}", title(if (low) 26.sp else 21.sp, Color.White).copy(textAlign = TextAlign.End), Modifier.width(42.dp))
-    }
-}
-
-@Composable
-private fun Question(s: GameState, modifier: Modifier, portrait: Boolean = false) = BoxWithConstraints(modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-    val space = maxHeight
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize()) {
-        if (HEROES && portrait && space > 200.dp && s.poll == null && s.bibi == null && !s.sangatTalk) {
-            val who = if (s.mode == Mode.SOLO && s.index % 2 == 1 || s.mode == Mode.FAMILY && s.turn % 2 == 1) R.drawable.noor_think else R.drawable.veer_think
-            Bust(who, minOf(space * .5f, 230.dp))
-            Spacer(Modifier.height(8.dp))
-        }
-        BasicText(
-            s.asked.question.text, Modifier.weight(1f, fill = false).semantics { heading(); liveRegion = LiveRegionMode.Polite },
-            style = body(30.sp, Color.White, true).copy(textAlign = TextAlign.Center, lineHeight = 1.24.em),
-            autoSize = TextAutoSize.StepBased(14.sp, 30.sp, 1.sp),
-        )
-    }
-}
-
-/** Head and shoulders in a niche, so the cut edge of the picture never shows. */
-@Composable
-private fun Bust(res: Int, height: Dp) = Box(
-    Modifier.size(height * 1.15f, height).clip(RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 8, bottomEndPercent = 8)).background(Color.Black.copy(alpha = .2f)),
-    contentAlignment = Alignment.TopCenter,
-) { Cast3D(res, Modifier.padding(top = height * .06f).size(height * 1.15f, height * 1.45f).graphicsLayer { scaleX = 1.42f; scaleY = 1.42f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 0f) }, align = Alignment.TopCenter) }
-
-/** Messages that sit just above the answers: a forgiven mistake, Bibi Ji's advice, or the sangat talking. */
-@Composable
-private fun Aside(s: GameState, act: PlayActions) {
-    val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    when {
-        s.sangatTalk -> Row(live.fillMaxWidth().padding(bottom = 10.dp).background(Cotton, RoundedCornerShape(14.dp)).padding(14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Words("Ask the room!", title(20.sp, Ink)); Words("The clock is stopped. Anyone can help.", body(15.sp, Ink))
+        // Words dim but the bar stays solid, so the wire never shows through it.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).graphicsLayer { alpha = if (gone) .25f else if (quiet) .5f else 1f }, verticalAlignment = Alignment.CenterVertically) {
+            if (right || wrong) Icon(if (right) Icons.CHECK else Icons.CLOSE, Color.White, 22.dp) else Diamond(9.dp, if (ink == Dark) Dark else Kesri)
+            Words("${"ABCD"[i]}:", title(20.sp, if (ink == Dark) Dark else if (shown) Color.White else Kesri), Modifier.padding(start = 7.dp, end = 9.dp))
+            Words(if (gone) "" else option, body(19.sp, ink, true), Modifier.weight(1f).padding(vertical = 5.dp))
+            if (share != null) Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(9.dp, 34.dp).background(Color.White.copy(alpha = .16f), RoundedCornerShape(2.dp)), contentAlignment = Alignment.BottomCenter) {
+                    Box(Modifier.size(9.dp, 34.dp * (share / 100f)).background(if (picked) Dark else Sky, RoundedCornerShape(2.dp)))
+                }
+                Words("$share%", title(17.sp, ink).copy(textAlign = TextAlign.End), Modifier.width(44.dp))
             }
-            if (s.timed) Block(act.endTalk, Modifier.heightIn(52.dp), Haldi, HaldiDeep, radius = 12.dp, depth = 4.dp) { Words("Ready", title(17.sp, Ink)) }
         }
-        s.bibi != null -> Row(live.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.size(84.dp, 92.dp).clip(RoundedCornerShape(topStartPercent = 50, topEndPercent = 50)).background(s.cloth.shadow), contentAlignment = Alignment.TopCenter) {
-                Cast3D(R.drawable.bibi, Modifier.padding(top = 6.dp).height(150.dp).width(84.dp).graphicsLayer { scaleX = 1.35f; scaleY = 1.35f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 0f) }, align = Alignment.TopCenter)
-            }
-            Box(Modifier.weight(1f).padding(start = 8.dp).background(Cotton, RoundedCornerShape(16.dp, 16.dp, 16.dp, 3.dp)).padding(14.dp, 12.dp)) { Words(s.bibi, body(17.sp, Ink, true)) }
-        }
-        s.retry -> Row(live.fillMaxWidth().padding(bottom = 10.dp).background(s.cloth.shadow, RoundedCornerShape(14.dp)).padding(14.dp, 10.dp)) {
-            Words(
-                "Chardi kala! Have another go. " + when (s.chances) { 0 -> "That was your last second chance."; 1 -> "1 second chance left."; else -> "${s.chances} second chances left." },
-                body(17.sp, Color.White, true),
-            )
-        }
-    }
-}
-
-@Composable
-private fun Answers(s: GameState, act: PlayActions, height: Dp, hideGone: Boolean = false) = Column(verticalArrangement = Arrangement.spacedBy(if (height < 55.dp) 6.dp else 8.dp)) {
-    s.asked.options.forEachIndexed { i, o ->
-        val gone = i in s.removed
-        if (gone && hideGone) return@forEachIndexed
-        val picked = s.selected == i
-        val busy = s.phase == Phase.LOCKED
-        val face = if (picked) Haldi else Cotton
-        Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (gone) .28f else if (busy && !picked) .55f else 1f }) {
-            Block(
-                { act.select(i) }, Modifier.fillMaxWidth().heightIn(height + 5.dp), face, if (picked) HaldiDeep else CottonDeep, radius = 14.dp, depth = 5.dp,
-                enabled = !gone && !busy, padding = 8.dp, sunk = picked,
-                label = "${"ABCD"[i]}, $o" + when { gone -> ", ruled out"; picked -> ", picked"; else -> "" } + (s.poll?.let { ", ${it[i]} percent" } ?: ""),
-            ) { AnswerFace("ABCD"[i], if (gone) "" else o, if (picked) Ink else s.cloth.ground, Ink, s.poll?.get(i)?.takeIf { !gone }, null) }
-        }
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.AnswerFace(letter: Char, text: String, badge: Color, ink: Color, share: Int?, mark: String?) {
-    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-        Diamond(42.dp, badge); if (mark != null) Icon(mark, Color.White, 20.dp) else Words("$letter", title(18.sp, Color.White))
-    }
-    Words(text, body(19.sp, ink, true), Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 5.dp))
-    if (share != null) Row(Modifier.padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(9.dp, 38.dp).background(Color(0x22000000), RoundedCornerShape(3.dp)), contentAlignment = Alignment.BottomCenter) {
-            Box(Modifier.size(9.dp, 38.dp * (share / 100f)).background(Rani, RoundedCornerShape(3.dp)))
-        }
-        Words("$share%", title(17.sp, ink).copy(textAlign = TextAlign.End), Modifier.width(48.dp))
     }
 }
 
 @Composable
 private fun LockIn(s: GameState, act: PlayActions, height: Dp) {
-    val ready = s.selected != null && s.phase == Phase.ASKING
+    val none = s.selected == null
     val beat = if (s.phase == Phase.LOCKED) {
         val t = rememberInfiniteTransition(label = "wait")
         t.animateFloat(1f, .97f, infiniteRepeatable(tween(420), RepeatMode.Reverse), label = "wait").value
     } else 1f
-    Block(
-        act.lock, Modifier.fillMaxWidth().heightIn(height).scale(beat).graphicsLayer { alpha = if (s.selected == null) .55f else 1f },
-        if (s.selected == null) s.cloth.shadow else Haldi, if (s.selected == null) Color.Black.copy(alpha = .25f) else HaldiDeep, radius = 16.dp, enabled = ready,
-    ) {
-        Words(if (s.phase == Phase.LOCKED) "Locked in..." else if (ready) "Lock it in" else "Pick an answer", title(22.sp, if (s.selected == null) Color.White else Ink))
+    Block(act.lock, Modifier.fillMaxWidth().heightIn(height).scale(beat), if (none) Night else Kesri, if (none) Line.copy(alpha = .35f) else KesriLight, enabled = !none && s.phase == Phase.ASKING) {
+        Words(if (s.phase == Phase.LOCKED) "Locked in..." else if (none) "Pick an answer" else "Lock it in", title(22.sp, if (none) Pale.copy(alpha = .75f) else Dark))
     }
 }
 
+/** Four ovals. One that has been spent is crossed out, just as on the show. */
 @Composable
-private fun Lifelines(s: GameState, act: PlayActions) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Lifeline.entries.forEach { l ->
-        val used = l in s.team.used
-        val can = !used && s.phase == Phase.ASKING && !(l == Lifeline.HALF && s.removed.size >= 2)
-        Block(
-            { act.use(l) }, Modifier.weight(1f).heightIn(64.dp).graphicsLayer { alpha = if (can) 1f else .38f }, s.cloth.shadow, Color.Black.copy(alpha = .3f),
-            radius = 13.dp, depth = 4.dp, enabled = can, padding = 2.dp, label = l.title + if (used) ", used" else "",
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (l == Lifeline.BIBI) Box(Modifier.size(30.dp).clip(RoundedCornerShape(50)).background(Color(0xFFF0B8C6)), contentAlignment = Alignment.TopCenter) {
-                    Cast3D(R.drawable.bibi, Modifier.size(30.dp, 38.dp).graphicsLayer { scaleX = 2f; scaleY = 2f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, .03f) }, align = Alignment.TopCenter)
-                } else Icon(when (l) { Lifeline.HALF -> Icons.HALF; Lifeline.SANGAT -> Icons.PEOPLE; else -> Icons.SWAP }, Color.White, 27.dp)
-                Words(l.short, body(14.sp, Color.White, true), maxLines = 1)
+private fun Lifelines(s: GameState, act: PlayActions, columns: Int, modifier: Modifier) = BoxWithConstraints(modifier.box().padding(5.dp)) {
+    val lines = Lifeline.entries.chunked(columns)
+    val each = maxHeight / lines.size
+    val named = each > 62.dp
+    val oval = if (named) minOf(each - 32.dp, 56.dp) else minOf(each - 6.dp, 50.dp)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+        lines.forEach { line ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                line.forEach { l ->
+                    val used = l in s.team.used
+                    val can = !used && s.phase == Phase.ASKING && !(l == Lifeline.HALF && s.removed.size >= 2)
+                    Column(
+                        Modifier.clickable(enabled = can, role = Role.Button) { act.use(l) }.clearAndSetSemantics {
+                            contentDescription = l.title + if (used) ", used" else ""; role = Role.Button
+                            if (can) onClick { act.use(l); true } else disabled()
+                        }, horizontalAlignment = Alignment.CenterHorizontally, 
+                    ) {
+                        val faint = if (can) 1f else .4f
+                        Box(Modifier.size(minOf(oval * 1.42f, 62.dp), oval).box(OVAL, Color(0xFF0B0F26), Sky.copy(alpha = faint)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.graphicsLayer { alpha = faint }) {
+                                if (l == Lifeline.HALF) Words("50:50", title(17.sp, Pale), maxLines = 1)
+                                else if (l == Lifeline.BIBI) Bibi(oval * .74f)
+                                else Icon(if (l == Lifeline.SANGAT) Icons.PEOPLE else Icons.SWAP, Pale, oval * .56f)
+                            }
+                            if (used) Canvas(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                val w = 4.dp.toPx(); val red = Color(0xFFFF5A4F)
+                                drawLine(red, Offset.Zero, Offset(size.width, size.height), w, StrokeCap.Round); drawLine(red, Offset(size.width, 0f), Offset(0f, size.height), w, StrokeCap.Round)
+                            }
+                        }
+                        if (named) Words(l.short, body(14.sp, Pale.copy(alpha = if (can) 1f else .6f), true), maxLines = 1)
+                    }
+                }
             }
         }
     }
 }
+private val OVAL = RoundedCornerShape(50)
 
+/** The verdict, and something worth remembering about the answer. */
 @Composable
-private fun Verdict(s: GameState, size: Dp) = Row(verticalAlignment = Alignment.Bottom) {
-    val boy = (s.index + s.turn) % 2 == 0
-    val who = if (s.wasRight) { if (boy) R.drawable.veer_happy else R.drawable.noor_happy } else if (boy) R.drawable.veer_oops else R.drawable.noor_oops
+private fun Learned(s: GameState, modifier: Modifier) {
     val hop = remember { Animatable(.7f) }
     LaunchedEffect(Unit) { hop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
-    if (HEROES) Cast3D(who, Modifier.height(size).weight(1f).graphicsLayer { scaleX = hop.value; scaleY = hop.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) })
-    Column(Modifier.weight(1.25f).then(if (HEROES) Modifier.padding(start = 10.dp, bottom = size * .16f) else Modifier.padding(bottom = 18.dp).graphicsLayer { scaleX = hop.value; scaleY = hop.value }).semantics(true) { liveRegion = LiveRegionMode.Assertive }, horizontalAlignment = if (HEROES) Alignment.Start else Alignment.CenterHorizontally) {
-        Words(if (s.wasRight) listOf("Shabash!", "Spot on!", "Brilliant!", "Yes!")[(s.index + s.seed.mod(4)) % 4] else if (s.selected == null) "Time's up" else "Not this time", title(if (HEROES) 29.sp else 36.sp, Color.White))
-        Words(
-            when {
-                s.mode == Mode.FAMILY -> if (s.wasRight) "${s.stake} points for ${s.team.name}" else "No points this turn"
-                s.wasRight -> "${points(s.points)} points"
-                else -> "You keep ${points(s.points)}"
-            }, body(18.sp, Color.White, true), Modifier.padding(top = 5.dp),
-        )
+    BoxWithConstraints(modifier.box(), contentAlignment = Alignment.Center) {
+        val low = maxHeight < 190.dp
+        val head = @Composable {
+            Words(if (s.wasRight) listOf("Shabash!", "Spot on!", "Brilliant!", "Yes!")[(s.index + s.seed.mod(4)) % 4] else if (s.selected == null) "Time's up" else "Not this time", title(if (low) 25.sp else 32.sp, if (s.wasRight) Leaf else Color.White), Modifier.scale(hop.value))
+            Words(
+                when {
+                    s.mode == Mode.FAMILY -> if (s.wasRight) "${s.stake} points for ${s.team.name}" else "No points this turn"
+                    s.wasRight -> "${points(s.points)} points"
+                    else -> "You keep ${points(s.points)}"
+                }, body(17.sp, Pale, true),
+            )
+        }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 12.dp).semantics { liveRegion = LiveRegionMode.Assertive }, verticalArrangement = Arrangement.spacedBy(if (low) 6.dp else 9.dp)) {
+            if (low && this@BoxWithConstraints.maxWidth > 260.dp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { head() } else head()
+            Words(s.asked.question.fact, body(18.sp, Pale))
+        }
     }
 }
 
-/** What was picked, what was right, and something worth remembering about it. */
 @Composable
-private fun Learn(s: GameState, act: PlayActions, modifier: Modifier) = Column(modifier) {
-    val a = s.asked
-    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-        if (!s.wasRight && s.selected != null) {
-            Row(Modifier.fillMaxWidth().heightIn(54.dp).background(Color(0xFF6E1B1B), RoundedCornerShape(14.dp)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AnswerFace("ABCD"[s.selected], a.options[s.selected], Color(0xFF4A0F0F), Color.White, null, Icons.CLOSE)
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Cotton)) {
-            Row(Modifier.fillMaxWidth().heightIn(56.dp).background(RightDeep).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AnswerFace("ABCD"[a.correct], a.options[a.correct], Color(0xFF0F4F29), Color.White, null, Icons.CHECK)
-            }
-            Words(a.question.fact, body(18.sp, Ink), Modifier.padding(16.dp, 13.dp))
-        }
-    }
+private fun Onward(s: GameState, act: PlayActions, height: Dp) = Block(act.next, Modifier.fillMaxWidth().heightIn(height), Kesri, KesriLight) {
     val last = s.index + 1 >= s.total || (s.mode == Mode.SOLO && !s.wasRight)
-    Block(act.next, Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(62.dp), Haldi, HaldiDeep, radius = 16.dp) {
-        Words(if (last) "See how it ended" else if (s.mode == Mode.FAMILY) "Next team" else "Next question", title(22.sp, Ink))
-    }
+    Words(if (last) "See how it ended" else if (s.mode == Mode.FAMILY) "Next team" else "Next question", title(22.sp, Dark))
 }
 
 // ---------- between questions ----------
 
 @Composable
 private fun TurnScreen(s: GameState, act: PlayActions) = BoxWithConstraints(
-    Modifier.fillMaxSize().khaddar(TEAM_COLOURS[s.team.colour]).windowInsetsPadding(WindowInsets.safeDrawing),
+    Modifier.fillMaxSize().clipToBounds().stage(TEAM_COLOURS[s.team.colour]).windowInsetsPadding(WindowInsets.safeDrawing),
 ) {
     val wide = maxWidth > maxHeight
     val hero: @Composable (Modifier) -> Unit = { Hero(if (s.turn % 2 == 0) R.drawable.veer_idle else R.drawable.noor_idle, it) }
@@ -391,13 +426,13 @@ private fun TurnScreen(s: GameState, act: PlayActions) = BoxWithConstraints(
     }
     val go: @Composable () -> Unit = {
         Column(Modifier.widthIn(max = 520.dp).padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Block(act.begin, Modifier.fillMaxWidth().heightIn(68.dp), Cotton, CottonDeep, radius = 18.dp, depth = 7.dp) { Words("We're ready", title(25.sp, Ink)) }
-            Scores(s)
+            Block(act.begin, Modifier.fillMaxWidth().heightIn(68.dp), Kesri, KesriLight) { Words("We're ready", title(25.sp, Dark)) }
+            Scores(s, Modifier.fillMaxWidth().height((s.teams.size * 44 + 14).dp.coerceAtMost(if (wide) 170.dp else 280.dp)))
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.CLOSE, "Leave the game", act.quit, Color.Black.copy(alpha = .3f), Color.Black.copy(alpha = .3f), Color.White)
+            RoundIcon(Icons.CLOSE, "Leave the game", act.quit)
             Words("Round ${s.round} of ${s.rounds}", title(20.sp, Color.White), Modifier.padding(start = 14.dp))
         }
         if (wide) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -415,7 +450,7 @@ private fun TurnScreen(s: GameState, act: PlayActions) = BoxWithConstraints(
 /** Something to look at with buttons under it, or beside it when the screen is short. */
 @Composable
 private fun Ending(ground: Color, content: @Composable (tight: Boolean) -> Unit, buttons: @Composable () -> Unit) = BoxWithConstraints(
-    Modifier.fillMaxSize().khaddar(ground).windowInsetsPadding(WindowInsets.safeDrawing),
+    Modifier.fillMaxSize().clipToBounds().stage(ground).windowInsetsPadding(WindowInsets.safeDrawing),
 ) {
     val tight = maxHeight < 700.dp
     val main: @Composable (Modifier) -> Unit = { m ->
@@ -443,22 +478,22 @@ private fun sewing(key: Any): Float {
 }
 
 @Composable
-private fun MilestoneScreen(s: GameState, act: PlayActions) = Ending(FeroziDeep, { tight ->
+private fun MilestoneScreen(s: GameState, act: PlayActions) = Ending(Royal, { tight ->
     Words(if (s.index == 5) "Five rows stitched!" else "Ten rows stitched!", title(34.sp, Color.White), Modifier.semantics { heading() }, center = true)
     if (HEROES) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.Center) { Hero(R.drawable.noor_happy, Modifier.height(if (tight) 112.dp else 170.dp)); Hero(R.drawable.veer_happy, Modifier.height(if (tight) 112.dp else 170.dp)) }
     Words("${points(s.points)} points are knotted in tight. Nothing can take them away now.", body(18.sp, Color.White, true), center = true)
     ClothPiece(s.seed, s.level, s.index, if (tight) 13.dp else 20.dp, Modifier.fillMaxWidth(if (tight) .7f else .86f), sewing(s.index))
-}) { Block(act.next, Modifier.fillMaxWidth().heightIn(66.dp), Haldi, HaldiDeep, radius = 18.dp, depth = 7.dp) { Words("Keep climbing", title(24.sp, Ink)) } }
+}) { Block(act.next, Modifier.fillMaxWidth().heightIn(66.dp), Kesri, KesriLight) { Words("Keep climbing", title(24.sp, Dark)) } }
 
 @Composable
 private fun ResultScreen(s: GameState, act: PlayActions) {
     val whole = s.index >= s.total
-    Ending(if (whole) Color(0xFFC94C06) else FeroziDeep, { tight ->
+    Ending(if (whole) Color(0xFFB8520A) else Royal, { tight ->
         Words(
             when { whole -> "Sava lakh! The whole cloth!"; s.walked -> "Good stop"; s.index >= 10 -> "What a climb!"; s.index >= 5 -> "Shabash!"; else -> "Chardi kala!" },
             title(36.sp, Color.White), Modifier.semantics { heading() }, center = true,
         )
-        Words("${points(s.points)} points", title(27.sp, Color(0xFFFFE08A)))
+        Words("${points(s.points)} points", title(27.sp, Kesri))
         Words(
             if (s.newBest) "Your best ever at ${s.level.title}" else "${s.index} of ${s.total} rows stitched at ${s.level.title}",
             body(18.sp, Color.White, true), center = true,
@@ -468,14 +503,14 @@ private fun ResultScreen(s: GameState, act: PlayActions) {
             Words("It's hanging in My cloths.", body(16.sp, Color.White))
         } else Hero(R.drawable.veer_oops, Modifier.height(210.dp))
         s.missed.forEach { m ->
-            Column(Modifier.fillMaxWidth().background(Cotton, RoundedCornerShape(14.dp)).padding(16.dp, 13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Words("The one that got away", title(17.sp, Rani))
-                Words(m.question, body(17.sp, Ink)); Words(m.answer, title(21.sp, RightDeep))
+            Column(Modifier.fillMaxWidth().box().padding(16.dp, 13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Words("The one that got away", title(17.sp, Kesri))
+                Words(m.question, body(17.sp, Pale)); Words(m.answer, title(21.sp, Leaf))
             }
         }
     }) {
-        Block(act.again, Modifier.fillMaxWidth().heightIn(66.dp), Haldi, HaldiDeep, radius = 18.dp, depth = 7.dp) { Words("Play again", title(24.sp, Ink)) }
-        Block(act.home, Modifier.fillMaxWidth().heightIn(54.dp), Cotton, CottonDeep) { Words("Home", title(19.sp, Ink)) }
+        Block(act.again, Modifier.fillMaxWidth().heightIn(66.dp), Kesri, KesriLight) { Words("Play again", title(24.sp, Dark)) }
+        Block(act.home, Modifier.fillMaxWidth().heightIn(54.dp), Panel, Line) { Words("Home", title(19.sp, Pale)) }
     }
 }
 
@@ -483,7 +518,7 @@ private fun ResultScreen(s: GameState, act: PlayActions) {
 private fun PodiumScreen(s: GameState, act: PlayActions) {
     val order = s.teams.sortedByDescending { it.points }
     val top = order.filter { it.points == order.first().points }
-    Ending(Surmai, { tight ->
+    Ending(Royal, { tight ->
         Words(if (top.size > 1) "It's a draw!" else "Shabash, ${top[0].name}!", title(38.sp, Color.White), Modifier.semantics { heading() }, center = true)
         Words(if (top.size > 1) top.joinToString(" and ") { it.name } else "Everyone learned something today", body(18.sp, Color.White, true), center = true)
         if (HEROES) Row(horizontalArrangement = Arrangement.Center) {
@@ -491,20 +526,20 @@ private fun PodiumScreen(s: GameState, act: PlayActions) {
         }
         order.forEach { t ->
             val place = order.count { it.points > t.points } + 1
-            Row(Modifier.fillMaxWidth().background(TEAM_COLOURS[t.colour], RoundedCornerShape(14.dp)).padding(14.dp, 11.dp).semantics(true) {}, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().box(Pointed, TEAM_COLOURS[t.colour]).padding(26.dp, 11.dp).semantics(true) {}, verticalAlignment = Alignment.CenterVertically) {
                 Words("$place", title(28.sp, Color.White), Modifier.width(34.dp))
                 Column(Modifier.weight(1f)) { Words(t.name, title(21.sp, Color.White), maxLines = 1); Words("${t.right} right at ${t.level.title}", body(15.sp, Color.White)) }
                 Words(points(t.points), title(26.sp, Color.White))
             }
         }
         s.missed.takeIf { it.isNotEmpty() }?.let { missed ->
-            Column(Modifier.fillMaxWidth().background(Cotton, RoundedCornerShape(14.dp)).padding(16.dp, 13.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Words("Talk about these together", title(19.sp, Rani))
-                missed.take(6).forEach { m -> Column { Words(m.question, body(16.sp, Ink)); Words(m.answer, title(19.sp, RightDeep), Modifier.padding(top = 3.dp)) } }
+            Column(Modifier.fillMaxWidth().box().padding(16.dp, 13.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Words("Talk about these together", title(19.sp, Kesri))
+                missed.take(6).forEach { m -> Column { Words(m.question, body(16.sp, Pale)); Words(m.answer, title(19.sp, Leaf), Modifier.padding(top = 3.dp)) } }
             }
         }
     }) {
-        Block(act.again, Modifier.fillMaxWidth().heightIn(66.dp), Haldi, HaldiDeep, radius = 18.dp, depth = 7.dp) { Words("Rematch", title(24.sp, Ink)) }
-        Block(act.home, Modifier.fillMaxWidth().heightIn(54.dp), Cotton, CottonDeep) { Words("Home", title(19.sp, Ink)) }
+        Block(act.again, Modifier.fillMaxWidth().heightIn(66.dp), Kesri, KesriLight) { Words("Rematch", title(24.sp, Dark)) }
+        Block(act.home, Modifier.fillMaxWidth().heightIn(54.dp), Panel, Line) { Words("Home", title(19.sp, Pale)) }
     }
 }

@@ -24,5 +24,7 @@ off and must not come back: the boy's topknot and hair show outside his dastaar,
 
 1. Export the final pictures and cut them out with `tools/art/cutout.py`, using the names
    `veer_` and `noor_` + `idle`, `happy`, `think`, `oops`.
-2. Set `HEROES` to `true` in `ui/Kit.kt` and in `tv/tv.js`.
+2. Set `HEROES` to `true` in `ui/Kit.kt`. That brings them back on the home, turn and ending screens.
+   The question screen and the TV page were redrawn as a quiz-show stage without them; the best place for them there is the
+   box on the left, when an answer is revealed.
 3. Run the tests and look at `app/build/shots` and `app/build/tv`.

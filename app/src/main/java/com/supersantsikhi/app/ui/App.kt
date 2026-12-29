@@ -74,28 +74,28 @@ private fun Sheet(name: String, onClose: () -> Unit, content: @Composable () -> 
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         CompositionLocalProvider(LocalDensity provides density) {
             Column(
-                Modifier.padding(18.dp).widthIn(max = 420.dp).background(Cotton, RoundedCornerShape(22.dp)).verticalScroll(rememberScrollState()).padding(20.dp),
+                Modifier.padding(18.dp).widthIn(max = 420.dp).box(RoundedCornerShape(18.dp)).verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { Words(name, title(26.sp, Ink), Modifier.semantics { heading() }); content() }
+            ) { Words(name, title(26.sp, Pale), Modifier.semantics { heading() }); content() }
         }
     }
 }
 
 @Composable
 private fun QuitDialog(keeps: Boolean, points: String, onStay: () -> Unit, onLeave: () -> Unit) = Sheet(if (keeps) "Stop here?" else "Leave the game?", onStay) {
-    Words(if (keeps) "You'll keep $points points and your cloth goes on the wall." else "This game won't be saved.", body(18.sp, Ink))
-    Block(onStay, Modifier.fillMaxWidth().heightIn(60.dp), Haldi, HaldiDeep) { Words("Keep playing", title(21.sp, Ink)) }
-    Block(onLeave, Modifier.fillMaxWidth().heightIn(54.dp), Color(0xFFEFE3CE), CottonDeep) { Words(if (keeps) "Stop and keep points" else "Leave", title(18.sp, Ink)) }
+    Words(if (keeps) "You'll keep $points points and your cloth goes on the wall." else "This game won't be saved.", body(18.sp, Pale))
+    Block(onStay, Modifier.fillMaxWidth().heightIn(60.dp), Kesri, KesriLight) { Words("Keep playing", title(21.sp, Dark)) }
+    Block(onLeave, Modifier.fillMaxWidth().heightIn(54.dp), Panel, Line) { Words(if (keeps) "Stop and keep points" else "Leave", title(18.sp, Pale)) }
 }
 
 @Composable
 private fun TvDialog(ui: Ui, tv: TvActions, onClose: () -> Unit) = Sheet(if (ui.tv != null) "Playing on ${ui.tv}" else "Play on the TV", onClose) {
     if (ui.tv != null) {
-        Words("The big screen shows the question. This device is now the remote.", body(18.sp, Ink))
-        Block(onClose, Modifier.fillMaxWidth().heightIn(60.dp), Haldi, HaldiDeep) { Words("Let's play", title(21.sp, Ink)) }
-        Block({ tv.stop(); onClose() }, Modifier.fillMaxWidth().heightIn(54.dp), Color(0xFFEFE3CE), CottonDeep) { Words("Stop showing on TV", title(18.sp, Ink)) }
+        Words("The big screen shows the question. This device is now the remote.", body(18.sp, Pale))
+        Block(onClose, Modifier.fillMaxWidth().heightIn(60.dp), Kesri, KesriLight) { Words("Let's play", title(21.sp, Dark)) }
+        Block({ tv.stop(); onClose() }, Modifier.fillMaxWidth().heightIn(54.dp), Panel, Line) { Words("Stop showing on TV", title(18.sp, Pale)) }
     } else {
-        Words("The game fills the whole TV with its own big-screen picture, and this device becomes the remote.", body(18.sp, Ink))
+        Words("The game fills the whole TV with its own big-screen picture, and this device becomes the remote.", body(18.sp, Pale))
         if (tv.chromecast) Way("Chromecast or Google TV", "Make sure both are on the same Wi-Fi.", "Find my TV") { onClose(); tv.find() }
         Way("Cable or wireless display", "Plug in a USB-C to HDMI cable, or connect a wireless display. The TV picture appears by itself.", "Open display settings") { onClose(); tv.screenCast() }
     }
@@ -103,10 +103,10 @@ private fun TvDialog(ui: Ui, tv: TvActions, onClose: () -> Unit) = Sheet(if (ui.
 
 @Composable
 private fun Way(name: String, how: String, button: String, onClick: () -> Unit) = Column(
-    Modifier.fillMaxWidth().background(Color(0xFFF3E8D5), RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    Modifier.fillMaxWidth().background(PanelUp, RoundedCornerShape(12.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    Words(name, title(19.sp, Ink)); Words(how, body(16.sp, Ink))
-    Block(onClick, Modifier.fillMaxWidth().heightIn(56.dp), Surmai, SurmaiDeep) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.CAST, Color.White, 22.dp); Words(button, title(18.sp, Color.White)) }
+    Words(name, title(19.sp, Pale)); Words(how, body(16.sp, Pale))
+    Block(onClick, Modifier.fillMaxWidth().heightIn(56.dp), Panel, Line) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.CAST, Pale, 22.dp); Words(button, title(18.sp, Pale)) }
     }
 }
