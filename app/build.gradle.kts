@@ -50,7 +50,10 @@ android {
     }
     // The TV page is shipped inside the app too, so HDMI and wireless displays need no server.
     sourceSets.getByName("main").assets.directories.add(rootProject.file("tv").path)
-    testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        all { it.maxParallelForks = 3; it.systemProperty("robolectric.graphicsMode", "NATIVE") }
+    }
 }
 
 dependencies {
@@ -65,6 +68,7 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.mediarouter:mediarouter:1.9.1")
+    implementation("androidx.webkit:webkit:1.18.0")
     implementation("com.google.android.gms:play-services-cast-framework:23.0.0")
 
     testImplementation("junit:junit:4.13.2")

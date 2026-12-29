@@ -1,0 +1,239 @@
+package com.supersantsikhi.app.ui
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import com.supersantsikhi.app.R
+import com.supersantsikhi.app.art.Phulkari
+import com.supersantsikhi.app.game.Level
+
+// ---------- colour ----------
+
+val Ink = Color(0xFF2B1220)
+val Ferozi = Color(0xFF17A2B0)     // turquoise, the home screens' ground: it sets off kesri and blue
+val FeroziDeep = Color(0xFF0C6F7A)
+val Haldi = Color(0xFFF7A81B)      // marigold
+val HaldiDeep = Color(0xFFC97A00)
+val Cotton = Color(0xFFFFF9EF)
+val CottonDeep = Color(0xFFD9CBB4)
+val Rani = Color(0xFFDB2469)
+val RaniDeep = Color(0xFF981043)
+val Surmai = Color(0xFF24296B)
+val SurmaiDeep = Color(0xFF161A48)
+val Right = Color(0xFF2FA35B)
+val RightDeep = Color(0xFF1B7440)
+
+val Level.ground get() = Color(cloth)
+val Level.shadow get() = Color(deep)
+fun thread(i: Int) = Color(Phulkari.THREADS[i])
+/** Team colours are threads, darkened where white text has to sit on them. */
+val TEAM_COLOURS = listOf(0xFFC94C06, 0xFFC21A58, 0xFF12717F, 0xFF55740F, 0xFF3450A8, 0xFF8A2C2C).map(::Color)
+val TEAM_NAMES = listOf("Team Kesri", "Team Rani", "Team Ferozi", "Team Mehndi", "Team Neela", "Team Laal")
+
+// ---------- type: both families come from Ek Type, and both speak Gurmukhi ----------
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val Paaji = FontFamily(
+    Font(R.font.baloo_paaji, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    Font(R.font.baloo_paaji, FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800))),
+)
+val Mukta = FontFamily(Font(R.font.mukta_medium, FontWeight.Medium), Font(R.font.mukta_bold, FontWeight.Bold))
+
+private val tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)
+fun title(size: TextUnit, color: Color) = TextStyle(
+    fontFamily = Paaji, fontWeight = FontWeight.ExtraBold, fontSize = size, lineHeight = size * 1.08f, color = color, lineHeightStyle = tight,
+)
+fun body(size: TextUnit, color: Color, bold: Boolean = false) = TextStyle(
+    fontFamily = Mukta, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, fontSize = size,
+    lineHeight = size * 1.32f, color = color, lineHeightStyle = tight,
+)
+
+// ---------- icons, on a 24 grid ----------
+
+object Icons {
+    const val CAST = "M21 3H3C1.9 3 1 3.9 1 5V8H3V5H21V19H14V21H21C22.1 21 23 20.1 23 19V5C23 3.9 22.1 3 21 3ZM1 18V21H4C4 19.34 2.66 18 1 18ZM1 14V16C3.76 16 6 18.24 6 21H8C8 17.13 4.87 14 1 14ZM1 10V12C5.97 12 10 16.03 10 21H12C12 14.92 7.07 10 1 10Z"
+    const val CLOSE = "M5.6 3.5L12 9.9L18.4 3.5L20.5 5.6L14.1 12L20.5 18.4L18.4 20.5L12 14.1L5.6 20.5L3.5 18.4L9.9 12L3.5 5.6Z"
+    const val BACK = "M14.5 3.5L17 6L11 12L17 18L14.5 20.5L6 12Z"
+    const val NEXT = "M9.5 3.5L7 6L13 12L7 18L9.5 20.5L18 12Z"
+    const val CHECK = "M9.3 19.2L2.8 12.7L5.4 10.1L9.3 14L18.6 4.8L21.2 7.4Z"
+    const val SPEAKER = "M3 9V15H7L13 20V4L7 9ZM15.5 8.2V15.8C17 15 18 13.6 18 12S17 9 15.5 8.2ZM15.5 3.6V5.7C18.2 6.6 20 9 20 12S18.2 17.4 15.5 18.3V20.4C19.3 19.4 22 16 22 12S19.3 4.6 15.5 3.6Z"
+    const val HALF = "M12 1.5L22.5 12L12 22.5ZM10.5 4.6V7.6L6 12L10.5 16.4V19.4L3.1 12Z"
+    const val PEOPLE = "M12 3.5A3.6 3.6 0 1 1 12 10.7A3.6 3.6 0 1 1 12 3.5ZM5 6.5A2.7 2.7 0 1 1 5 11.9A2.7 2.7 0 1 1 5 6.5ZM19 6.5A2.7 2.7 0 1 1 19 11.9A2.7 2.7 0 1 1 19 6.5ZM12 12.2C15.6 12.2 18 14.4 18 17.6V20.5H6V17.6C6 14.4 8.4 12.2 12 12.2ZM4.9 13.2C5.5 13.2 6 13.3 6.4 13.4C5 14.5 4.3 16 4.3 18V19H.8V17.2C.8 14.8 2.5 13.2 4.9 13.2ZM19.1 13.2C21.5 13.2 23.2 14.8 23.2 17.2V19H19.7V18C19.7 16 19 14.5 17.6 13.4C18 13.3 18.5 13.2 19.1 13.2Z"
+    const val SWAP = "M7 3L2 8L7 13V9.6H15V6.4H7ZM17 11V14.4H9V17.6H17V21L22 16Z"
+    const val PLAY = "M6 3.2C6 2.4 6.9 1.9 7.6 2.3L21 11C21.7 11.5 21.7 12.5 21 13L7.6 21.7C6.9 22.1 6 21.6 6 20.8Z"
+    const val GEAR = "M10.2 1.5H13.8L14.4 4.6L16.4 5.5L19 3.7L21.5 6.2L19.7 8.8L20.4 10.7L23.5 11.3V13.8L20.4 14.4L19.6 16.3L21.4 18.9L18.9 21.4L16.3 19.6L14.4 20.4L13.8 23.5H10.2L9.6 20.4L7.7 19.6L5.1 21.4L2.6 18.9L4.4 16.3L3.6 14.4L.5 13.8V11.3L3.6 10.7L4.4 8.8L2.6 6.2L5.1 3.7L7.7 5.5L9.6 4.6ZM12 8.3A4 4 0 1 0 12 16.7A4 4 0 1 0 12 8.3Z"
+    const val CLOTH = "M3 3H21V17L19 19.5L17 17L15 19.5L13 17L11 19.5L9 17L7 19.5L5 17L3 19.5ZM12 5.5L7.5 10L12 14.5L16.5 10Z"
+    const val STAR = "M12 1.5L15.1 8.3L22.5 9.2L17 14.2L18.5 21.5L12 17.9L5.5 21.5L7 14.2L1.5 9.2L8.9 8.3Z"
+    const val MINUS = "M4 10.2H20V13.8H4Z"
+    const val PLUS = "M10.2 4H13.8V10.2H20V13.8H13.8V20H10.2V13.8H4V10.2H10.2Z"
+}
+
+@Composable
+fun Icon(path: String, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) {
+    val p = remember(path) { PathParser().parsePathString(path).toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd } }
+    Canvas(modifier.size(size)) { scale(this.size.width / 24f, pivot = Offset.Zero) { drawPath(p, tint) } }
+}
+
+// ---------- cloth ----------
+
+/** A strip of embroidery as wide as its container. [reveal] sews it in from the left. */
+@Composable
+fun Band(row: Phulkari.Row, height: Dp, modifier: Modifier = Modifier, reveal: Float = 1f) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(height).clipToBounds()) {
+        val px = with(LocalDensity.current) { height.roundToPx() }
+        // Whole motifs only, centred, so the pattern never ends mid-flower.
+        val count = (constraints.maxWidth / px).coerceAtLeast(1)
+        val image = remember(row, count, px) { Phulkari.bitmap(row, count, px).asImageBitmap() }
+        Canvas(Modifier.fillMaxSize()) {
+            val left = (size.width - image.width) / 2
+            clipRect(right = size.width * reveal) { drawImage(image, Offset(left, 0f)) }
+        }
+    }
+}
+
+/** One motif on its own. */
+@Composable
+fun Motif(row: Phulkari.Row, size: Dp, modifier: Modifier = Modifier) {
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val image = remember(row, px) { Phulkari.bitmap(row, 1, px).asImageBitmap() }
+    Image(image, null, modifier.size(size), filterQuality = FilterQuality.Low)
+}
+
+/** Khaddar: hand-spun cotton with a faint, slightly uneven weave. */
+fun Modifier.khaddar(ground: Color, dark: Color = Color.Black): Modifier = background(ground).drawBehind {
+    val step = 5.dp.toPx()
+    var x = 0f; var i = 0
+    while (x < size.width) { drawLine(dark.copy(alpha = if (i % 3 == 0) .055f else .03f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx()); x += step; i++ }
+    var y = 0f; i = 0
+    while (y < size.height) { drawLine(Color.White.copy(alpha = if (i % 4 == 0) .045f else .02f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx()); y += step; i++ }
+}
+
+/** A finished (or part-finished) phulkari: stitched rows from the bottom, tacking lines where rows are still to come. */
+@Composable
+fun ClothPiece(seed: Int, level: Level, done: Int, rowHeight: Dp, modifier: Modifier = Modifier, newest: Float = 1f) {
+    val rows = remember(seed, level) { Phulkari.rows(seed, level.skip) }
+    androidx.compose.foundation.layout.Column(
+        modifier.clip(RoundedCornerShape(4.dp)).khaddar(level.ground).padding(horizontal = 6.dp, vertical = 5.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        for (i in 14 downTo 0) {
+            if (i < done) Band(rows[i], rowHeight, reveal = if (i == done - 1) newest else 1f)
+            else Canvas(Modifier.fillMaxWidth().height(rowHeight)) {
+                val dash = 5.dp.toPx(); var x = 0f
+                while (x < size.width) {
+                    drawLine(Color.White.copy(alpha = .28f), Offset(x, size.height / 2), Offset(x + dash, size.height / 2), 1.5.dp.toPx())
+                    x += dash * 2.2f
+                }
+            }
+        }
+    }
+}
+
+// ---------- controls ----------
+
+/** Everything pressable is a solid block with a visible edge that sinks when pushed. */
+@Composable
+fun Block(
+    onClick: () -> Unit, modifier: Modifier = Modifier, face: Color = Cotton, edge: Color = CottonDeep,
+    radius: Dp = 16.dp, depth: Dp = 6.dp, enabled: Boolean = true, label: String? = null,
+    padding: Dp = 14.dp, sunk: Boolean = false, content: @Composable RowScope.() -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val drop by animateDpAsState(if (pressed || sunk) depth - 1.dp else 0.dp, spring(stiffness = Spring.StiffnessHigh), label = "press")
+    val shape = RoundedCornerShape(radius)
+    Box(
+        modifier
+            .clickable(source, null, enabled = enabled, role = Role.Button) {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onClick()
+            }
+            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
+        propagateMinConstraints = true,
+    ) {
+        Box(Modifier.matchParentSize().padding(top = depth).background(edge, shape))
+        Row(
+            Modifier.padding(bottom = depth).offset(y = drop).background(face, shape).padding(horizontal = padding),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically, content = content,
+        )
+    }
+}
+
+@Composable
+fun RoundIcon(path: String, label: String, onClick: () -> Unit, face: Color, edge: Color, tint: Color, modifier: Modifier = Modifier, size: Dp = 48.dp) {
+    Block(onClick, modifier.size(size, size + 4.dp), face, edge, radius = 14.dp, depth = 4.dp, label = label, padding = 0.dp) { Icon(path, tint, size * .46f) }
+}
+
+@Composable
+fun Cast3D(res: Int, modifier: Modifier = Modifier, label: String? = null, align: Alignment = Alignment.BottomCenter) {
+    Image(androidx.compose.ui.res.painterResource(res), label, modifier, contentScale = ContentScale.Fit, alignment = align)
+}
+
+@Composable
+fun Words(text: String, style: TextStyle, modifier: Modifier = Modifier, center: Boolean = false, maxLines: Int = Int.MAX_VALUE) {
+    Text(text, modifier, style = style, maxLines = maxLines,
+        textAlign = if (center) androidx.compose.ui.text.style.TextAlign.Center else null,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+}
+
+fun points(n: Int): String = "%,d".format(java.util.Locale.UK, n)
+
+/** Tablets are held further away and shared, so everything grows with the screen. */
+@Composable
+fun Sized(content: @Composable () -> Unit) {
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    val d = LocalDensity.current
+    val short = minOf(window.width, window.height) / d.density
+    val k = (short / 560f).coerceIn(1f, 1.5f)
+    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale), content = content)
+}
