@@ -117,7 +117,6 @@ NUM = [("੧", "ikk"), ("੨", "do"), ("੩", "tinn"), ("੪", "chaar"), ("੫",
        ("੮", "atth"), ("੯", "nau"), ("੧੦", "das")]
 for i, (sym, word) in enumerate(NUM, 1):
     fact = f"{i} is written {sym} and we say \"{word}\"."
-    add(0, "language", f"How do you say the number {i} in Punjabi?", word, [w for _, w in NUM if w != word], fact, "number")
     add(1, "language", f"Which number is this Gurmukhi numeral?   {sym}", str(i), [str(x) for x in range(1, 11) if x != i], fact, "number")
 
 MONTHS = "Chet Vaisakh Jeth Harh Sawan Bhadon Assu Katak Maghar Poh Magh Phagun".split()

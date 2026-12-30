@@ -7,11 +7,22 @@ There are three ways to connect, and all use the same page (the `tv/` folder).
 
 The same app file runs on the TV. Install it there as well as on the phone, then either:
 
-- **Phone as the remote:** open the app on the TV. On the phone, tap **Play on the TV**, **Find my TV**, and pick your TV.
+- **Phone as the remote:** open the app on the TV. On the phone, tap **Play on the TV** and pick your TV.
   Press Back on the TV remote to disconnect. Both need the same Wi-Fi, and guest networks usually block this.
 - **TV on its own:** play with the arrows and OK on the TV remote. No phone needed.
 
 The phone talks straight to the TV over the home Wi-Fi (`tv/WifiLink.kt`). Nothing goes over the internet.
+
+If the phone cannot see the TV:
+
+- The game must be open on its first screen on the TV, and version 1.3 or later must be on both.
+- The TV's first screen shows a number such as `192.168.1.23`. After a few seconds the phone offers a box to type it in.
+- The phone shows its own number there too. If the first three parts differ, the two are on different networks: check for a
+  guest network, or a mesh or extender with its own name.
+- On Android 17 the phone asks to use the local network. If that was refused, the sheet has a button to the app's settings.
+
+The phone looks in two ways at once: it listens for TVs announcing themselves (mDNS, which some routers swallow), and it asks
+every address on the home network on ports 47611 and 47612.
 Older Chromecasts that came without a remote can't install apps; use 2 or 3 for those.
 
 ## 2. Cable or wireless display

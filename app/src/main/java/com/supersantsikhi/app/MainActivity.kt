@@ -3,6 +3,7 @@ package com.supersantsikhi.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -51,8 +52,8 @@ class MainActivity : AppCompatActivity() {
     private var picture: String? = null
     private var page: TvPage? = null
 
-    // Android 17 asks before an app may look for devices on the home network. If the answer is no, carry on
-    // regardless: Google Play services can offer the TVs it already knows about, and the sheet says if nothing was found.
+    // Android 17 asks before an app may look for devices on the home network. If the answer is no, the
+    // sheet says so and offers the settings page, because Android will not ask twice.
     private var afterAsking: () -> Unit = {}
     private val nearby = registerForActivityResult(ActivityResultContracts.RequestPermission()) { afterAsking() }
 
@@ -67,7 +68,7 @@ class MainActivity : AppCompatActivity() {
         if (!onTv) { vm.toTv = { cast.send(it); wifi.send(it); display.send(it) }; cast.start() }
         val tv = TvActions(
             !onTv && CastLink.available(this), { withNetwork(::chooseTv) }, ::openDisplaySettings, { cast.disconnect(); wifi.leave(); display.stop() },
-            wifi.nearby, { withNetwork(wifi::look) }, wifi::stopLooking, wifi::join,
+            wifi.nearby, { withNetwork { if (mayLook()) wifi.look() else wifi.blocked() } }, wifi::stopLooking, wifi::join, wifi::joinNumber, wifi::me, ::openAppSettings,
         )
         setContent {
             val ui by vm.ui.collectAsStateWithLifecycle()
@@ -95,11 +96,11 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() { vm.front(false); super.onPause() }
     override fun onDestroy() { vm.toTv = {}; cast.stop(); wifi.leave(); super.onDestroy() }
 
+    private fun mayLook() = Build.VERSION.SDK_INT < 37 || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+
     private var asked = false
     private fun withNetwork(then: () -> Unit) {
-        val ask = Build.VERSION.SDK_INT >= 37 && !asked &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
-        if (ask) { asked = true; afterAsking = then; nearby.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) } else then()
+        if (Build.VERSION.SDK_INT >= 37 && !asked && !mayLook()) { asked = true; afterAsking = then; nearby.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) } else then()
     }
 
     private fun chooseTv() {
@@ -108,6 +109,8 @@ class MainActivity : AppCompatActivity() {
             routeSelector = MediaRouteSelector.Builder().addControlCategory(CastMediaControlIntent.categoryForCast(BuildConfig.CAST_APP_ID)).build()
         }.show()
     }
+
+    private fun openAppSettings() { runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) } }
 
     private fun openDisplaySettings() {
         // Phone makers name this screen differently, so fall back to the general display page.

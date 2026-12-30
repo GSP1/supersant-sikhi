@@ -17,8 +17,8 @@ android {
         applicationId = "com.supersantsikhi.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "1.3"
         val castId = providers.gradleProperty("cast.appId").getOrElse("").trim()
         buildConfigField("String", "CAST_APP_ID", "\"$castId\"")
     }

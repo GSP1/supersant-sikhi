@@ -55,7 +55,7 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun HomeScreen(ui: Ui, onPlay: () -> Unit, onFamily: () -> Unit, onTv: () -> Unit, onWall: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(ui: Ui, number: String?, onPlay: () -> Unit, onFamily: () -> Unit, onTv: () -> Unit, onWall: () -> Unit, onSettings: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().stage().windowInsetsPadding(safe())) {
         val wide = maxWidth > maxHeight && maxWidth > 520.dp
         val low = maxHeight < 700.dp
@@ -71,7 +71,10 @@ fun HomeScreen(ui: Ui, onPlay: () -> Unit, onFamily: () -> Unit, onTv: () -> Uni
                     Choice(Icons.CLOTH, "My cloths", onWall, modifier = Modifier.weight(1f), small = true)
                     Choice(Icons.GEAR, "Settings", onSettings, modifier = Modifier.weight(1f), small = true)
                 }
-                if (LocalTv.current) Words("To use a phone as the remote, open SuperSant Sikhi on it and tap Play on the TV.", body(16.sp, Pale), Modifier.fillMaxWidth().padding(top = 4.dp), center = true)
+                if (LocalTv.current) Words(
+                    if (number == null) "This TV isn't on the home network yet. Connect it to use a phone as the remote."
+                    else "Phone as the remote: open SuperSant Sikhi on it, then Play on the TV.\nThis TV's number is $number", body(16.sp, Pale), Modifier.fillMaxWidth().padding(top = 4.dp), center = true,
+                )
             }
         }
         if (wide) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {

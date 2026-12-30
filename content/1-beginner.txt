@@ -37,18 +37,18 @@ living | What does the name Singh mean? | Lion | Tiger / Eagle / Horse / River |
 living | What do Sikhs call sharing what we have with others? | Vand chhakna | Nitnem / Hukamnama / Kirtan / Gatka | Vand chhakna means sharing with others before enjoying it ourselves.
 living | What does kirat karni mean? | Working hard and honestly | Sleeping all day / Playing tricks / Shouting loudly / Running fast | Honest work is one of the three golden rules of Sikhi.
 living | What does Naam Japna mean? | Remembering God's name | Cooking dinner / Building a house / Riding a horse / Counting money | You can remember Waheguru any time: walking, resting or playing.
-living | What do we call remembering Waheguru again and again quietly? | Simran | Langar / Gatka / Bhangra / Mela | Simran helps our minds feel calm and strong.
+living | What do we call remembering Waheguru again and again quietly? | Simran | Langar / Gatka / Pangat / Mela | Simran helps our minds feel calm and strong.
 living | Who can eat langar at the Gurdwara? | Everyone | Only grown-ups / Only Sikhs / Only kings / Only children | Langar is for every person, whatever their religion, colour or country.
 living | Who may go into a Gurdwara? | Anyone at all | Only Punjabi people / Only men / Only old people / Only soldiers | Harmandir Sahib has doors on all four sides to welcome people from everywhere.
 living | What do we do first when we come into the hall, in front of Guru Granth Sahib Ji? | Matha tek (bow down) | Clap loudly / Have a race / Eat lunch / Take a nap | We bow our heads to the Guru's wisdom.
-living | What do Sikhs call the prayer said standing up with hands together? | Ardas | Akhara / Langar / Gatka / Bhangra | In Ardas we thank Waheguru and ask for the good of everyone.
+living | What do Sikhs call the prayer said standing up with hands together? | Ardas | Akhara / Langar / Gatka / Pangat | In Ardas we thank Waheguru and ask for the good of everyone.
 living | What are we asking for when we say "Sarbat da bhala"? | Good for everyone | Good for only me / Lots of toys / A sunny day / A bigger house | Sikhs finish Ardas by asking for the good of all people in the world.
 living | What does chardi kala mean? | Staying cheerful and hopeful | Being very sleepy / Feeling grumpy / Being the richest / Hiding away | Even in hard times, a Sikh tries to stay in high spirits.
 living | What would a good Sikh do if someone was being bullied? | Help them and stand up for them | Laugh at them / Walk away / Join in / Take their lunch | The Gurus taught us to protect people who are being treated badly.
 living | What do we call volunteers who do seva? | Sevadars | Ragis / Emperors / Pilots / Pandits | Sevadars cook, clean and serve langar at every Gurdwara.
 bani | What is the name of the Sikh holy scripture? | Guru Granth Sahib Ji | The Ramayana / The Bible / The Quran / The Torah | Its beautiful poems are sung to music, called kirtan.
-bani | What do we call singing shabads from Guru Granth Sahib Ji? | Kirtan | Bhangra / Giddha / Gatka / Katha | Kirtan is often sung with a harmonium and tabla.
-bani | What do we call the Gurus' holy words? | Gurbani | Gulab / Gatka / Punjabi jokes / Giddha | Gurbani means the words of the Guru.
+bani | What do we call singing shabads from Guru Granth Sahib Ji? | Kirtan | Langar / Pangat / Gatka / Katha | Kirtan is often sung with a harmonium and tabla.
+bani | What do we call the Gurus' holy words? | Gurbani | Langar / Gatka / Sarovar / Dastaar | Gurbani means the words of the Guru.
 bani | Which prayer do Sikhs say first thing in the morning? | Japji Sahib | Kirtan Sohila / Rehras Sahib / Laavan / Aarti | Japji Sahib was written by Guru Nanak Dev Ji.
 bani | Which prayer do Sikhs say just before bed? | Kirtan Sohila | Japji Sahib / Asa di Vaar / Jaap Sahib / Anand Sahib | Sohila is short and peaceful, a lovely way to end the day.
 bani | Which two words come at the very start of Guru Granth Sahib Ji? | Ik Onkar | Sat Nam / Waheguru Ji / Bole So / Jo Bole | Ik Onkar means there is One God.
@@ -64,12 +64,10 @@ places | How many doors does Harmandir Sahib have? | Four | One / Two / Ten / Se
 places | What tall flag stands outside every Gurdwara? | Nishan Sahib | A football flag / A pirate flag / A rainbow flag / A chequered flag | From far away it says: here you can find food, rest and help.
 places | What symbol do you see on the Nishan Sahib? | Khanda | A star / A lion's head / A lotus / A moon | The Khanda has a double-edged sword, a circle and two curved kirpans.
 places | What is a holy pool of water at a Gurdwara called? | Sarovar | Samundar / Seva / Sangat / Shabad | Amritsar means "pool of amrit".
-places | Punjab means the land of how many rivers? | Five | Two / Three / Seven / Nine | "Panj" is five and "aab" is water.
 world | Which festival celebrates the birthday of the Khalsa? | Vaisakhi | Lohri / Holi / Easter / Diwali | Vaisakhi is in April, with processions, kirtan and lots of langar.
 world | What do we call the birthday celebration of a Guru? | Gurpurab | Gatka / Lohri / Sangrand / Rakhri | On a Gurpurab, Sikhs sing kirtan, share langar and light up Gurdwaras.
 world | On Bandi Chhor Divas, what do families light? | Candles and divas | Campfires in tents / Torches at sea / Nothing at all / Car headlights | We remember Guru Hargobind Sahib Ji freeing 52 princes from prison.
-world | What do we call a Sikh procession through the streets? | Nagar kirtan | Marathon / Mela / Bhangra / Parade of lions | People sing shabads and give out free food along the way.
-world | Which drum makes everyone want to dance bhangra? | Dhol | Triangle / Piano / Flute / Violin | The dhol is a big barrel drum played with two sticks.
+world | What do we call a Sikh procession through the streets? | Nagar kirtan | Marathon / Mela / Akhand Paath / Parade of lions | People sing shabads and give out free food along the way.
 world | What is the Sikh martial art called? | Gatka | Karate / Judo / Kung fu / Sumo | Gatka is practised with sticks, swords and shields.
 world | In which season is Vaisakhi celebrated in Punjab? | Spring | Winter / Autumn / The monsoon / Midnight | Vaisakhi is also the time when golden wheat is ready to harvest.
 heroes | What do we call the first five Sikhs who joined the Khalsa? | Panj Pyare | Panj Aab / Panj Baniyan / Panj Takht / Panj Kakaar | Panj Pyare means the Five Beloved Ones.
@@ -78,12 +76,6 @@ heroes | Who was the brave woman who led forty Sikhs into battle? | Mai Bhago | 
 heroes | Who is remembered for making delicious langar in Guru Angad Dev Ji's time? | Mata Khivi | Mai Bhago / Mata Gujri / Bebe Nanaki / Mata Sundri | Her kheer, made with ghee, is mentioned in Guru Granth Sahib Ji.
 heroes | Which two brave brothers were the youngest Sahibzade? | Zorawar Singh and Fateh Singh | Ajit Singh and Jujhar Singh / Mati Das and Sati Das / Daya Singh and Dharam Singh / Sri Chand and Lakhmi Das | They stayed true to their faith even though they were very young.
 language | Which letters is Guru Granth Sahib Ji written in? | Gurmukhi | English / Arabic / Chinese / Greek | Gurmukhi means "from the mouth of the Guru". Punjabi is written in it too.
-language | How do you say "mother" in Punjabi? | Maa | Pita / Bhain / Chacha / Dost | You might also say Mata Ji or Mummy Ji.
-language | Who is your "Dadi Ji"? | Your dad's mum | Your mum's mum / Your sister / Your teacher / Your cousin | Your mum's mum is your Nani Ji.
-language | Who is your "Nana Ji"? | Your mum's dad | Your dad's dad / Your brother / Your uncle's son / Your friend | Your dad's dad is your Dada Ji.
-language | What does "paani" mean in Punjabi? | Water | Milk / Bread / Fire / Salt | Giving water to thirsty people is called chhabeel seva.
-language | What does "roti" mean? | Flat bread | Rice / Soup / Apple / Lentils | Hundreds of roti are rolled for langar every day.
-language | What does "dudh" mean in Punjabi? | Milk | Water / Tea / Juice / Honey | Punjab is famous for its milk, butter and lassi.
 language | What do we call lentils, a favourite langar dish? | Dal | Kheer / Saag / Paneer / Lassi | Dal and roti is the classic langar meal.
 living | What should we say to Waheguru for our food, family and friends? | Thank you | More, please! / Hurry up! / Not fair! / Goodbye | Being thankful is called shukrana.
 living | What do we do with our shoes at the Gurdwara? | Put them neatly on a rack | Wear them in the hall / Throw them / Give them away / Hide them | Some people even clean the shoes of visitors as seva.
@@ -103,9 +95,4 @@ bani | Where does Guru Granth Sahib Ji sit in the hall? | On a raised throne, un
 bani | What do we do when Guru Granth Sahib Ji is carried into the room? | Stand up with respect | Carry on playing / Lie down / Close the doors / Eat our lunch | We stand quietly, just as people did for kings and queens.
 world | What do Sikh families give out a lot of on special days? | Free food | Homework / Umbrellas / Tickets / Balloons only | Sharing food is a favourite Sikh way to celebrate.
 world | How is Harmandir Sahib lit up on Bandi Chhor Divas? | With thousands of lamps | With one candle / With car headlights / With campfires / It is kept dark | In many years there are fireworks in the sky too.
-language | What does "nahi" mean in Punjabi? | No | Yes / Maybe / Please / Later | Yes is "haanji".
-language | What does "haanji" mean in Punjabi? | Yes, politely | No, never / Stop / Goodbye / Sorry | Adding "ji" makes it polite.
 living | What is a good way to do seva for animals? | Giving them food and water | Chasing them / Pulling their tails / Shouting at them / Ignoring them | Guru Har Rai Ji looked after injured animals.
-language | What does "bhain" mean in Punjabi? | Sister | Brother / Aunt / Cousin / Mother | A brother is "bhra" or "veer".
-language | What does "laal" mean in Punjabi? | Red | Blue / Green / Yellow / White | "Laal" can also mean a precious, beloved child.
-language | What does "neela" mean in Punjabi? | Blue | Red / Black / Orange / White | Nihang Singhs are famous for their blue clothes.

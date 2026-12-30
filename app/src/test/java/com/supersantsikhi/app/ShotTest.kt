@@ -25,7 +25,7 @@ abstract class Shots(private val folder: String) {
     private val picker by lazy { Picker(bank, emptyList(), Random(4)) }
     private val g by lazy { Game(picker, Random(4)) }
     private val none = PlayActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    private val ui = Ui(bank = 740, asked = 212, best = listOf(125000, 20000, 1000, 0, 0, 0))
+    private val ui = Ui(bank = 687, asked = 212, best = listOf(125000, 20000, 1000, 0, 0, 0))
 
     protected fun shot(name: String, content: @Composable () -> Unit) {
         rule.setContent { Sized(content) }
@@ -44,7 +44,7 @@ abstract class Shots(private val folder: String) {
     private fun asking(l: Level, rows: Int) = solo(l, rows).let { if (it.phase == Phase.MILESTONE) g.next(it) else it }
     private val teams = listOf(Team("Team Kesri", 0, Level.EASY, 600, 2), Team("Nani & Jasleen", 1, Level.EXPERT, 900, 3), Team("Team Ferozi", 2, Level.BEGINNER, 300, 1))
 
-    @Test fun home() = shot("01-home") { HomeScreen(ui, {}, {}, {}, {}, {}) }
+    @Test fun home() = shot("01-home") { HomeScreen(ui, "192.168.1.23", {}, {}, {}, {}, {}) }
     @Test fun levels() = shot("02-levels") { LevelsScreen(ui, {}, {}) }
     @Test fun ask() = play("03-ask", asking(Level.EASY, 3).copy(timeLeft = 41))
     @Test fun picked() = play("04-picked", asking(Level.MEDIUM, 6).let { g.select(it, 1) }.copy(timeLeft = 5))

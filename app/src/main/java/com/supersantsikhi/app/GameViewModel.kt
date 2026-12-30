@@ -58,7 +58,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var displayName: String? = null
     private var wifiName: String? = null
 
-    // Reading 740 questions takes a moment on a slow TV, so start before anyone presses Play.
+    // Reading hundreds of questions takes a moment on a slow TV, so start before anyone presses Play.
     init { thread(isDaemon = true, name = "questions") { bank } }
 
     private val _ui = MutableStateFlow(home(0))

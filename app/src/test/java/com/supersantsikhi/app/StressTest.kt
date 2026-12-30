@@ -40,7 +40,7 @@ class StressTest(private val size: String, private val font: Float) {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val bank = QuestionBank.load(app); val picker = Picker(bank, emptyList(), Random(4)); val g = Game(picker, Random(4))
         val none = PlayActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-        val ui = Ui(bank = 740, asked = 212, best = listOf(125000, 20000, 1000, 0, 0, 0), cloths = List(5) { Cloth(91 * it + 3, it, 9, 12000, 1_798_000_000_000) })
+        val ui = Ui(bank = 687, asked = 212, best = listOf(125000, 20000, 1000, 0, 0, 0), cloths = List(5) { Cloth(91 * it + 3, it, 9, 12000, 1_798_000_000_000) })
         val six = List(6) { Team(if (it == 1) "Nani & Jasleen W" else TEAM_NAMES[it], it, Level.single[it % 5], 4100, 3) }
         val hard = g.solo(Level.HARD, 7, true).copy(index = 11, teams = listOf(Team("You", 0, Level.HARD, 30000)))
         val fact = bank.maxBy { it.fact.length }; val long = bank.maxBy { it.text.length }; val opts = bank.maxBy { b -> b.wrong.sumOf { it.length } }
@@ -54,7 +54,7 @@ class StressTest(private val size: String, private val font: Float) {
         play("right", right(hard.copy(asked = picker.ask(fact)))); play("won", hard.copy(phase = Phase.FINISHED, index = 15)); play("lost", hard.copy(phase = Phase.FINISHED, missed = listOf(Missed(long.text, long.answer, long.fact))))
         play("mile", hard.copy(phase = Phase.MILESTONE, index = 10)); play("turn", fam); play("team", g.begin(fam)); play("talk", g.use(g.begin(fam), Lifeline.SANGAT))
         play("podium", fam.copy(phase = Phase.FINISHED, index = 30))
-        screens["home"] = { HomeScreen(ui, {}, {}, {}, {}, {}) }; screens["levels"] = { LevelsScreen(ui, {}, {}) }
+        screens["home"] = { HomeScreen(ui, "192.168.1.23", {}, {}, {}, {}, {}) }; screens["levels"] = { LevelsScreen(ui, {}, {}) }
         screens["family"] = { FamilyScreen(ui.copy(teamNames = TEAM_NAMES), {}, { _, _ -> }) }; screens["wall"] = { WallScreen(ui) {} }; screens["settings"] = { SettingsScreen(ui, {}, {}, {}) }
         var at by mutableStateOf("ask"); val broke = mutableListOf<String>()
         for (n in screens.keys) try {

@@ -3,7 +3,7 @@
 A quiz about the Sikh faith for children and families: fifteen questions, four answers, four lifelines, and a phulkari
 that is stitched one row at a time as you get them right. Play alone, or in teams with the game on the TV.
 
-- 740 questions in five levels, plus The Big Climb through all of them
+- 687 questions in five levels, plus The Big Climb through all of them
 - Questions don't repeat until a level has run out, and the answers are in a new order every time
 - Family game for 2 to 6 teams, each at its own level
 - Runs on phones, tablets and Google TV, with its own full-screen TV picture: see [docs/TV_SETUP.md](docs/TV_SETUP.md)
@@ -11,7 +11,7 @@ that is stitched one row at a time as you get them right. Play alone, or in team
 
 ## Download
 
-**[supersant.apk](https://github.com/GSP1/supersant-sikhi/raw/main/supersant.apk)**: version 1.2.1, one file for phones, tablets and Google TV.
+**[supersant.apk](https://github.com/GSP1/supersant-sikhi/raw/main/supersant.apk)**: version 1.3, one file for phones, tablets and Google TV.
 
 On a TV, open that link in a downloader app or web browser, then allow it to install apps when asked.
 After a new release build, copy it over `supersant.apk` so the link stays up to date.

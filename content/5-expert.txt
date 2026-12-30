@@ -34,8 +34,6 @@ history | Which 1922 protest was about cutting wood for the langar? | Guru ka Ba
 history | Who gave his life at Nankana Sahib in 1921 with many other peaceful Sikhs? | Bhai Lachhman Singh Dharowali | Bhai Vir Singh / Kartar Singh Jhabbar / Baba Kharak Singh / Master Tara Singh | Soon afterwards the Gurdwara was handed back to the Sikhs.
 history | In which year was the Sikh Gurdwaras Act passed? | 1925 | 1909 / 1947 / 1873 / 1966 | It gave elected Sikhs control of historic Gurdwaras in Punjab.
 history | Which law of 1909 recognised the Sikh wedding ceremony? | Anand Marriage Act | Gurdwara Act / Khalsa Act / Punjab Act / Laavan Act | Sikhs campaigned for years to have it recognised.
-history | Which party was started by Punjabis in North America in 1913 to free India? | Ghadar Party | Akali Dal / Congress Party / Unionist Party / Azad Party | Sohan Singh Bhakna was its first president.
-heroes | Which young Ghadar hero, only 19, inspired Bhagat Singh? | Kartar Singh Sarabha | Udham Singh / Sohan Singh Bhakna / Milkha Singh / Lala Har Dayal | He gave his life in 1915.
 heroes | Which two Sikhs collected a toll near Tarn Taran to show the Khalsa still lived? | Bota Singh and Garja Singh | Mehtab Singh and Sukha Singh / Mati Das and Sati Das / Subeg Singh and Shahbaz Singh / Daya Singh and Dharam Singh | They charged one anna for a cart and one paisa for a donkey.
 heroes | Which father and son were martyred on the wheel in Lahore? | Subeg Singh and Shahbaz Singh | Mani Singh and Taru Singh / Bota Singh and Garja Singh / Deep Singh and Dayal Singh / Mehtab Singh and Rai Singh | The young son refused to give up his faith.
 heroes | What did Baba Deep Singh Ji do at Damdama Sahib before his last battle? | Made copies of Guru Granth Sahib Ji | Built ships / Minted coins / Ran a horse market / Painted maps | He was a scholar as well as a warrior.
@@ -46,8 +44,6 @@ heroes | Who wrote the great Sikh encyclopaedia, the Mahan Kosh? | Bhai Kahn Sin
 heroes | Who wrote the long poem about the Gurus' lives often called "Suraj Prakash"? | Bhai Santokh Singh | Bhai Vir Singh / Giani Gian Singh / Bhai Nand Lal / Rattan Singh Bhangu | Its full name is Gur Partap Suraj Granth, and he finished it in 1843.
 heroes | Who wrote "Prachin Panth Prakash", a history of the 18th-century Khalsa? | Rattan Singh Bhangu | Giani Gian Singh / Kesar Singh Chhibber / Bhai Santokh Singh / Sainapati | His grandfather was Mehtab Singh of Mirankot.
 heroes | Who designed the modern Nanakshahi calendar? | Pal Singh Purewal | Bhai Vir Singh / Kapur Singh / Sahib Singh / Harbans Singh | He was a Canadian Sikh teacher and engineer.
-heroes | Which Sikh was the only Marshal of the Indian Air Force? | Arjan Singh | Hardit Singh Malik / Nirmaljit Singh Sekhon / Manekshaw / Jagjit Singh Aurora | He led the air force in the 1965 war.
-heroes | Which Sikh pilot won India's highest bravery medal in 1971? | Nirmaljit Singh Sekhon | Arjan Singh / Bana Singh / Hardit Singh Malik / Joginder Singh | He is the only member of the Indian Air Force to win the Param Vir Chakra.
 bani | What is the last raag in Guru Granth Sahib Ji? | Jaijavanti | Prabhati / Sri / Basant / Malhar | Only Guru Tegh Bahadur Ji wrote in this raag.
 bani | Which Guru wrote bani in Raag Jaijavanti? | G9 | G1 / G4 / G5 / G3 | He wrote four shabads in this raag.
 bani | How many vaars (ballads) are there in Guru Granth Sahib Ji? | 22 | 12 / 31 / 40 / 15 | Asa di Vaar is the best known of them.

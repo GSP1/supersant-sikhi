@@ -46,7 +46,6 @@ heroes | Which Sikh general guarded the Khyber Pass side of Ranjit Singh's kingd
 heroes | Which martyr refused to let his hair be cut, whatever it cost him? | Bhai Taru Singh | Bhai Kanhaiya / Bhai Mardana / Bhai Gurdas / Bhai Lalo | He was arrested for feeding Sikhs who were hiding in the forest.
 heroes | Who founded Pingalwara, a home for people who are sick and disabled? | Bhagat Puran Singh | Bhagat Singh / Udham Singh / Bhai Vir Singh / Master Tara Singh | He carried a disabled boy, Piara, on his back for years.
 heroes | Which charity, begun by Ravi Singh in 1999, takes help to disaster zones? | Khalsa Aid | Red Cross / Oxfam / UNICEF / Pingalwara | Its motto is to recognise the whole human race as one.
-heroes | Who was the first Sikh Prime Minister of India? | Manmohan Singh | Zail Singh / Baldev Singh / Swaran Singh / Milkha Singh | He served from 2004 to 2014.
 heroes | How many Sikh soldiers made the famous stand at Saragarhi? | 21 | 40 / 5 / 52 / 100 | In 1897 they defended a small signalling post against thousands.
 bani | How many Laavan are there in a Sikh wedding? | Four | Three / Five / Seven / Ten | Each lav describes a step of the soul's journey towards Waheguru.
 bani | Which bani is sung in the early morning at Gurdwaras, made up of 24 pauris? | Asa di Vaar | Rehras Sahib / Kirtan Sohila / Laavan / Barah Maha | Singing it is also called "Asa di Vaar da kirtan".
@@ -59,7 +58,7 @@ bani | What does "Akal Moorat" mean? | A form beyond time | A golden statue / A 
 bani | What does "Gur Prasad" mean in the Mool Mantar? | By the Guru's grace | Sweet food / Good morning / In the Guru's house / With a loud voice | We know God through the Guru's kindness.
 bani | Finish the line: "Pavan Guru, pani pita, mata..." | dharat mahat | Ik Onkar / sat naam / sarbat da bhala / chardi kala | It means: air is the Guru, water the father, and the great Earth our mother.
 bani | Who wrote the hymn "Gagan mai thaal", about the sky as a prayer tray? | G1 | G4 / G9 / G3 / G2 | He said that the sun and moon are the lamps of nature's own worship.
-bani | In kirtan, what is the system of musical moods used in Guru Granth Sahib Ji? | Raag | Ghazal / Bhangra / Qawwali / Pop | Each raag creates its own feeling, such as joy or longing.
+bani | In kirtan, what is the system of musical moods used in Guru Granth Sahib Ji? | Raag | Ghazal / Qawwali / Pop / Salok | Each raag creates its own feeling, such as joy or longing.
 bani | Besides the Gurus, whose bani is in Guru Granth Sahib Ji? | Bhagats like Kabir and Farid | Only kings / Only soldiers / Emperor Akbar / No one else's | They came from different faiths and places, but shared the same message.
 living | How many "thieves" inside us does Gurbani warn about? | Five | Two / Three / Seven / Ten | Uncontrolled desire, anger, greed, attachment and pride can steal our peace.
 living | Which of the five thieves is "krodh"? | Anger | Greed / Pride / Desire / Attachment | Take a breath and remember Waheguru when you feel krodh.
@@ -111,9 +110,6 @@ history | Which robber did Guru Nanak Dev Ji change with a shabad? | Sajjan Thug
 history | What did fierce, feared Kauda do after meeting Guru Nanak Dev Ji? | Became kind | Built a palace / Joined the army / Went to sea / Became a king | Bhai Mardana's fear turned into friendship.
 heroes | Who was Baba Atal? | Guru Hargobind Sahib Ji's young son | Guru Nanak Dev Ji's teacher / A Mughal general / The first Granthi / A famous poet | A nine-storey tower in Amritsar remembers him.
 heroes | Which martyr was the brother of Bhai Sati Das? | Bhai Mati Das | Bhai Dayala / Bhai Mardana / Bhai Taru Singh / Bhai Mani Singh | Both brothers gave their lives in Delhi with Guru Tegh Bahadur Ji.
-heroes | Which freedom fighter from Punjab said "Inquilab Zindabad"? | Bhagat Singh | Ranjit Singh / Milkha Singh / Hari Singh / Zail Singh | He was only 23 when he gave his life in 1931.
-heroes | Who was Canada's first Sikh Minister of National Defence? | Harjit Sajjan | Jagmeet Singh / Navdeep Bains / Ujjal Dosanjh / Tim Uppal | He was also a police officer and soldier.
-heroes | Who was the first turbaned Sikh to lead a major national party in Canada? | Jagmeet Singh | Harjit Sajjan / Fauja Singh / Ravi Singh / Milkha Singh | He became leader of the New Democratic Party in 2017.
 bani | Which bani does "Tu Thakur tum peh ardas" come from? | Sukhmani Sahib | Japji Sahib / Jaap Sahib / Laavan / Anand Sahib | We often say it just before Ardas.
 bani | Which bani asks for God's protection and begins "Hamri karo haath dai rachha"? | Chaupai Sahib | Japji Sahib / Anand Sahib / Asa di Vaar / Laavan | Many people read it when they feel worried.
 bani | What is the salok at the end of Japji Sahib that begins "Pavan Guru" about? | Air, water and Earth as our family | A great battle / A king's court / A wedding / A long journey | It teaches us to care for nature.
