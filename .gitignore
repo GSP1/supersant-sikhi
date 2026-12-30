@@ -1,8 +1,5 @@
-.gradle/
-build/
-local.properties
-keystore.properties
-*.jks
-.idea/
-.kotlin/
-__pycache__/
+*
+!.gitignore
+!README.md
+!latest.json
+!supersant.apk
