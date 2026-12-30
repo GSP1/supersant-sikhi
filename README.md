@@ -3,8 +3,14 @@
 A quiz about the Sikh faith for children and families: fifteen questions, four answers, four lifelines, and a star for every
 one you get right. Five levels, from Beginner to Expert. For phones, tablets and Google TV, with no ads, accounts or tracking.
 
-**[Download version 1.4](https://github.com/GSP1/supersant-sikhi/raw/main/supersant.apk)**, open it, and let Android install
+**[Download version 1.5](https://github.com/GSP1/supersant-sikhi/raw/main/supersant.apk)**, open it, and let Android install
 it. Android 7 or newer. From then on the app says when there is a new version and updates itself. Your trophies stay.
+
+## The family game
+
+Open **Family game** on the TV, or on any phone or tablet with the app. Everyone else scans the code with their phone, types a
+name and answers on their own screen, with nothing to install. Three hearts each, and the last one standing wins. All the phones
+need the same Wi-Fi.
 
 ## On a Google TV
 
