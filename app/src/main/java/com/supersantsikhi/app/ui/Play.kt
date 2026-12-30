@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -54,6 +53,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -96,20 +96,34 @@ fun PlayScreen(s: GameState, act: PlayActions) {
 /** The studio lights follow the game: down while an answer is locked in, up in green when it is right. */
 @Composable
 private fun QuestionScreen(s: GameState, act: PlayActions) {
-    val glow by animateColorAsState(
+    val glow = animateColorAsState(
         when { s.phase == Phase.LOCKED -> Color(0xFF13297C); s.phase != Phase.REVEALED -> Royal; s.wasRight -> Color(0xFF12805A); else -> Color(0xFF55307F) }, tween(500), label = "lights",
     )
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().stage(glow).windowInsetsPadding(safe())) {
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().stage { glow.value }.windowInsetsPadding(safe())) {
         val wide = maxWidth > maxHeight && maxWidth > 560.dp
         val low = LocalTv.current || maxHeight < if (wide) 480.dp else 700.dp
         val side = if (wide) 20.dp else if (maxWidth > 600.dp) 40.dp else 14.dp
         val gap = if (low) 8.dp else 12.dp
-        Column(Modifier.fillMaxSize().padding(horizontal = side).padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(gap)) {
-            if (!(wide && low)) TopBar(s, act)
-            if (wide) StageWide(s, act, low, Modifier.weight(1f)) else StageTall(s, act, low, Modifier.weight(1f))
-            Question(s, if (low) (if (wide) 66.dp else 88.dp) else (if (wide) 96.dp else 118.dp))
-            Answers(s, act, if (low) 48.dp else 58.dp, wide)
-            if (s.phase == Phase.REVEALED) Onward(s, act, if (low) 48.dp else 60.dp) else LockIn(s, act, if (low) 48.dp else 60.dp)
+        // The clock ticks every second. Everything that doesn't show it gets [still], which stays the same object, and is skipped.
+        val still = remember(s.copy(timeLeft = 0)) { s }
+        val big = 1f + (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f) * .6f
+        val ask = (if (low) (if (wide) 66.dp else 88.dp) else (if (wide) 96.dp else 118.dp)) * big
+        // Split screen, or very large words on a small phone: let the page scroll under the main button, which always stays in sight.
+        val room = maxHeight - ask - (if (wide) 108.dp else 216.dp) * big - 48.dp - gap * 5 - if (wide && low) 0.dp else 56.dp
+        val squashed = room < if (wide) 72.dp else 126.dp
+        val scroll = rememberScrollState()
+        LaunchedEffect(still.asked, s.phase == Phase.REVEALED) { scroll.scrollTo(0) }
+        Column(Modifier.fillMaxSize().padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+        Column(Modifier.weight(1f).then(if (squashed) Modifier.verticalScroll(scroll) else Modifier).padding(horizontal = side), verticalArrangement = Arrangement.spacedBy(gap)) {
+            if (!(wide && low)) TopBar(still, act)
+            val top = if (squashed) Modifier.height(if (wide) 150.dp else 172.dp) else Modifier.weight(1f)
+            if (wide) StageWide(s, still, act, low, top) else StageTall(s, still, act, low, top)
+            Question(still, ask)
+            Answers(still, act, if (low) 48.dp else 58.dp, wide)
+        }
+        Box(Modifier.padding(horizontal = side)) {
+            if (s.phase == Phase.REVEALED) Onward(still, act, if (low) 48.dp else 60.dp) else LockIn(still, act, if (low) 48.dp else 60.dp, more = squashed && scroll.canScrollForward)
+        }
         }
     }
 }
@@ -132,42 +146,45 @@ private fun Where(s: GameState, modifier: Modifier) = Column(modifier.padding(ho
     }
 }
 
+/** Scales while drawing only, so a bounce doesn't rebuild the screen sixty times a second. */
+private fun Modifier.grow(by: () -> Float) = graphicsLayer { val k = by(); scaleX = k; scaleY = k }
+
 private val GameState.speaking get() = phase != Phase.REVEALED && (sangatTalk || bibi != null || retry)
 
 /** Upright: lifelines on the left, shield and clock in the middle, the points on the right. */
 @Composable
-private fun StageTall(s: GameState, act: PlayActions, low: Boolean, modifier: Modifier) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun StageTall(s: GameState, still: GameState, act: PlayActions, low: Boolean, modifier: Modifier) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     if (s.phase == Phase.REVEALED) {
-        Learned(s, Modifier.weight(1f).fillMaxHeight())
-        if (!low) Ladder(s, Modifier.width(134.dp).fillMaxHeight())
+        Learned(still, Modifier.weight(1f).fillMaxHeight())
+        if (!low) Ladder(still, Modifier.width(134.dp).fillMaxHeight())
     } else {
-        Lifelines(s, act, if (low) 2 else 1, Modifier.width(if (low) 128.dp else 76.dp).fillMaxHeight())
+        Lifelines(still, act, if (low) 2 else 1, Modifier.width(if (low) 128.dp else 76.dp).fillMaxHeight())
         if (s.speaking) Aside(s, act, Modifier.weight(1f).fillMaxHeight()) else {
             Middle(s, !low, Modifier.weight(1f).fillMaxHeight())
-            Ladder(s, Modifier.width(if (low) 122.dp else 134.dp).fillMaxHeight())
+            Ladder(still, Modifier.width(if (low) 122.dp else 134.dp).fillMaxHeight())
         }
     }
 }
 
 /** On its side, or on a tablet: the same three, with room to spread. */
 @Composable
-private fun StageWide(s: GameState, act: PlayActions, low: Boolean, modifier: Modifier) = Row(
+private fun StageWide(s: GameState, still: GameState, act: PlayActions, low: Boolean, modifier: Modifier) = Row(
     modifier.fillMaxWidth().padding(top = if (low) 8.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     if (low) Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly) {
         RoundIcon(Icons.CLOSE, "Leave the game", act.quit); RoundIcon(Icons.SPEAKER, "Read it aloud", act.aloud)
     }
-    if (s.phase == Phase.REVEALED) Learned(s, Modifier.weight(1f).fillMaxHeight()) else {
-        Lifelines(s, act, 2, Modifier.width(if (low) 190.dp else 230.dp).fillMaxHeight())
+    if (s.phase == Phase.REVEALED) Learned(still, Modifier.weight(1f).fillMaxHeight()) else {
+        Lifelines(still, act, 2, Modifier.width(if (low) 190.dp else 230.dp).fillMaxHeight())
         if (s.speaking) Aside(s, act, Modifier.weight(1f).fillMaxHeight()) else Middle(s, true, Modifier.weight(1f).fillMaxHeight())
     }
-    if (!s.speaking) Ladder(s, Modifier.width(if (low) 170.dp else 230.dp).fillMaxHeight())
+    if (!s.speaking) Ladder(still, Modifier.width(if (low) 170.dp else 230.dp).fillMaxHeight())
 }
 
 @Composable
 private fun Middle(s: GameState, both: Boolean, modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val two = both && s.timed && maxHeight > 190.dp
-    val size = minOf(maxWidth, if (two) (maxHeight - 14.dp) / 2 else maxHeight, 190.dp)
+    val size = minOf(maxWidth, if (two) (maxHeight - 14.dp) / 2 else maxHeight, 190.dp).coerceAtLeast(24.dp)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (two || !s.timed) Shield(size)
         if (s.timed) Clock(s, size)
@@ -190,7 +207,7 @@ private fun Clock(s: GameState, size: Dp) {
                     Offset(c.x, c.y - r * .92f), Offset(c.x, c.y - r * .76f), (r * 6.283f * .84f / full * .56f), StrokeCap.Round)
             }
         }
-        Words("${s.timeLeft}", title((size.value * .36f / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp, if (low) Color(0xFFFFB3AB) else Pale), maxLines = 1)
+        Words("${s.timeLeft}", title((size.value * .36f / LocalDensity.current.fontScale).sp, if (low) Color(0xFFFFB3AB) else Pale), maxLines = 1)
     }
 }
 
@@ -198,13 +215,13 @@ private fun Clock(s: GameState, size: Dp) {
 @Composable
 private fun Ladder(s: GameState, modifier: Modifier) {
     if (s.mode == Mode.FAMILY) return Scores(s, modifier)
-    val done = s.index + if (s.phase == Phase.REVEALED && s.wasRight) 1 else 0
+    val done = s.rows
     val rows = remember(s.seed, s.level) { Phulkari.rows(s.seed, s.level.skip) }
     BoxWithConstraints(modifier.box().padding(vertical = 7.dp).clearAndSetSemantics { contentDescription = "$done of ${s.total} steps climbed, playing for ${points(s.stake)}" }, contentAlignment = Alignment.Center) {
         val count = (maxHeight / 17.dp).toInt().coerceIn(3, 15)
-        val high = minOf(maxHeight / count, 30.dp)
+        val high = minOf(maxHeight / count, 30.dp).coerceAtLeast(8.dp)
         val from = (s.index - count / 3).coerceIn(0, 15 - count)
-        val text = (minOf(high.value * .66f, 18f) / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp
+        val text = (minOf(high.value * .66f, 18f) / LocalDensity.current.fontScale).sp
         Column {
             for (i in from + count - 1 downTo from) {
                 val here = i == s.index; val ink = if (here) Dark else if (i + 1 in SAFE) Color.White else Kesri
@@ -214,7 +231,7 @@ private fun Ladder(s: GameState, modifier: Modifier) {
                         if (i < done) {
                             val pop = remember { Animatable(if (i == done - 1 && s.phase == Phase.REVEALED) .1f else 1f) }
                             LaunchedEffect(Unit) { pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
-                            Motif(rows[i], high - 3.dp, Modifier.scale(pop.value).background(if (here) Panel else Color.Transparent))
+                            Motif(rows[i], high - 3.dp, Modifier.grow { pop.value }.background(if (here) Panel else Color.Transparent))
                         } else if (here) Diamond(high * .42f, Dark)
                     }
                     Words(points(LADDER[i]), title(text, ink), Modifier.weight(1f), maxLines = 1)
@@ -231,7 +248,10 @@ private fun Diamond(size: Dp, colour: Color) = Canvas(Modifier.size(size)) {
 
 /** The teams, in the place where the ladder stands in a solo game. */
 @Composable
-private fun Scores(s: GameState, modifier: Modifier) = Column(modifier.box().padding(7.dp), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+private fun Scores(s: GameState, modifier: Modifier) = BoxWithConstraints(modifier.box().padding(7.dp)) {
+    val high = (maxHeight - 4.dp * (s.teams.size - 1)) / s.teams.size
+    val type = (high.value * .62f / LocalDensity.current.fontScale).coerceIn(6f, 16f)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
     s.teams.forEachIndexed { i, t ->
         val now = i == s.turn
         Row(
@@ -240,9 +260,10 @@ private fun Scores(s: GameState, modifier: Modifier) = Column(modifier.box().pad
                 .semantics(true) { contentDescription = "${t.name}, ${t.points} points" + if (now) ", playing now" else "" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Words(t.name.removePrefix("Team "), title(14.sp, Color.White), Modifier.weight(1f), maxLines = 1)
-            Words(points(t.points), title(16.sp, Color.White), Modifier.padding(start = 4.dp), maxLines = 1)
+            Words(t.name.removePrefix("Team "), title((type * .88f).sp, Color.White), Modifier.weight(1f), maxLines = 1)
+            Words(points(t.points), title(type.sp, Color.White), Modifier.padding(start = 4.dp), maxLines = 1)
         }
+    }
     }
 }
 
@@ -260,7 +281,7 @@ private fun Question(s: GameState, height: Dp) = Box(Modifier.fillMaxWidth().hei
 private fun Aside(s: GameState, act: PlayActions, modifier: Modifier) = BoxWithConstraints(modifier.box().semantics { liveRegion = LiveRegionMode.Polite }) {
     val beside = maxWidth > 330.dp
     val cramped = maxHeight < 230.dp
-    val art = if (beside) minOf(maxHeight - 28.dp, 110.dp) else if (cramped) 46.dp else minOf(maxHeight * .36f, 110.dp)
+    val art = (if (beside) minOf(maxHeight - 28.dp, 110.dp) else if (cramped) 46.dp else minOf(maxHeight * .36f, 110.dp)).coerceAtLeast(24.dp)
     val bibi = s.bibi?.takeIf { !s.sangatTalk }
     val clock: @Composable () -> Unit = { if (s.timed) Clock(s, minOf(art, 88.dp)) }
     val ready: @Composable (Modifier) -> Unit = { m -> if (s.sangatTalk && s.timed) Block(act.endTalk, m.startsHere().heightIn(48.dp), Kesri, KesriLight) { Words("Ready", title(19.sp, Dark)) } }
@@ -269,7 +290,7 @@ private fun Aside(s: GameState, act: PlayActions, modifier: Modifier) = BoxWithC
         else Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Words(if (s.sangatTalk) "Ask the room!" else "Chardi kala! Have another go.", title(20.sp, Kesri))
             if (!s.sangatTalk) Words(when (s.chances) { 0 -> "That was your last second chance."; 1 -> "1 second chance left."; else -> "${s.chances} second chances left." }, body(17.sp, Pale))
-            else if (beside || !cramped) Words("The clock is stopped. Anyone can help.", body(17.sp, Pale))
+            else if (beside || !cramped) Words(if (s.timed) "The clock is stopped. Anyone can help." else "Anyone can help.", body(17.sp, Pale))
         }
     }
     if (beside) Row(Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -310,7 +331,7 @@ private fun Answer(s: GameState, i: Int, act: PlayActions, height: Dp, modifier:
     LaunchedEffect(right) { flash.animateTo(1f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMediumLow)) }
     val option = s.asked.options[i]
     Block(
-        { act.select(i) }, modifier.startsHere(s.asked, s.team.used.size, s.chances, on = s.phase == Phase.ASKING && s.selected == null && !(s.sangatTalk && s.timed) && i == (0..3).first { it !in s.removed }).heightIn(height).scale(flash.value), face, edge, enabled = !gone && !busy, padding = 0.dp,
+        { act.select(i) }, modifier.startsHere(s.asked, s.team.used.size, s.chances, on = s.phase == Phase.ASKING && s.selected == null && !(s.sangatTalk && s.timed) && i == (0..3).first { it !in s.removed }).heightIn(height).grow { flash.value }, face, edge, enabled = !gone && !busy, padding = 0.dp,
         label = "${"ABCD"[i]}, $option" + when { right -> ", right answer"; wrong -> ", not right"; gone -> ", ruled out"; picked -> ", picked"; else -> "" } + (share?.let { ", $it percent" } ?: ""),
     ) {
         // Words dim but the bar stays solid, so the wire never shows through it.
@@ -329,14 +350,14 @@ private fun Answer(s: GameState, i: Int, act: PlayActions, height: Dp, modifier:
 }
 
 @Composable
-private fun LockIn(s: GameState, act: PlayActions, height: Dp) {
+private fun LockIn(s: GameState, act: PlayActions, height: Dp, more: Boolean) {
     val none = s.selected == null
     val beat = if (s.phase == Phase.LOCKED) {
         val t = rememberInfiniteTransition(label = "wait")
-        t.animateFloat(1f, .97f, infiniteRepeatable(tween(420), RepeatMode.Reverse), label = "wait").value
-    } else 1f
-    Block(act.lock, Modifier.startsHere(s.selected, on = !none && s.phase == Phase.ASKING).fillMaxWidth().heightIn(height).scale(beat), if (none) Night else Kesri, if (none) Line.copy(alpha = .35f) else KesriLight, enabled = !none && s.phase == Phase.ASKING) {
-        Words(if (s.phase == Phase.LOCKED) "Locked in..." else if (none) "Pick an answer" else "Lock it in", title(22.sp, if (none) Pale.copy(alpha = .75f) else Dark))
+        t.animateFloat(1f, .97f, infiniteRepeatable(tween(420), RepeatMode.Reverse), label = "wait")
+    } else null
+    Block(act.lock, Modifier.startsHere(s.selected, on = !none && s.phase == Phase.ASKING).fillMaxWidth().heightIn(height).grow { beat?.value ?: 1f }, if (none) Night else Kesri, if (none) Line.copy(alpha = .35f) else KesriLight, enabled = !none && s.phase == Phase.ASKING) {
+        Words(if (s.phase == Phase.LOCKED) "Locked in..." else if (none && more) "Scroll for the answers" else if (none) "Pick an answer" else "Lock it in", title(22.sp, if (none) Pale.copy(alpha = .75f) else Dark))
     }
 }
 
@@ -346,7 +367,7 @@ private fun Lifelines(s: GameState, act: PlayActions, columns: Int, modifier: Mo
     val lines = Lifeline.entries.chunked(columns)
     val each = maxHeight / lines.size
     val named = each > 62.dp
-    val oval = if (named) minOf(each - 32.dp, 56.dp) else minOf(each - 6.dp, 50.dp)
+    val oval = (if (named) minOf(each - 32.dp, 56.dp) else minOf(each - 6.dp, 50.dp)).coerceAtLeast(20.dp)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
         lines.forEach { line ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -361,7 +382,7 @@ private fun Lifelines(s: GameState, act: PlayActions, columns: Int, modifier: Mo
                         val faint = if (can) 1f else .4f
                         Box(Modifier.clearAndSetSemantics {}.size(minOf(oval * 1.42f, 62.dp), oval).box(OVAL, if (on) PanelUp else Color(0xFF0B0F26), Sky.copy(alpha = faint)).then(if (on) Modifier.border(5.dp, Color.White, OVAL) else Modifier), contentAlignment = Alignment.Center) {
                             Box(Modifier.graphicsLayer { alpha = faint }) {
-                                if (l == Lifeline.HALF) Words("50:50", title(17.sp, Pale), maxLines = 1)
+                                if (l == Lifeline.HALF) Words("50:50", title((minOf(17f, oval.value * .36f) / LocalDensity.current.fontScale).sp, Pale), maxLines = 1)
                                 else if (l == Lifeline.BIBI) Bibi(oval * .74f)
                                 else Icon(if (l == Lifeline.SANGAT) Icons.PEOPLE else Icons.SWAP, Pale, oval * .56f)
                             }
@@ -370,7 +391,7 @@ private fun Lifelines(s: GameState, act: PlayActions, columns: Int, modifier: Mo
                                 drawLine(red, Offset.Zero, Offset(size.width, size.height), w, StrokeCap.Round); drawLine(red, Offset(size.width, 0f), Offset(0f, size.height), w, StrokeCap.Round)
                             }
                         }
-                        if (named) Words(l.short, body(14.sp, Pale.copy(alpha = if (can) 1f else .6f), true), Modifier.clearAndSetSemantics {}, maxLines = 1)
+                        if (named) Words(l.short, body((14f / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, Pale.copy(alpha = if (can) 1f else .6f), true), Modifier.clearAndSetSemantics {}, maxLines = 1)
                     }
                 }
             }
@@ -387,7 +408,7 @@ private fun Learned(s: GameState, modifier: Modifier) {
     BoxWithConstraints(modifier.box(), contentAlignment = Alignment.Center) {
         val low = maxHeight < 190.dp
         val head = @Composable {
-            Words(if (s.wasRight) listOf("Shabash!", "Spot on!", "Brilliant!", "Yes!")[(s.index + s.seed.mod(4)) % 4] else if (s.selected == null) "Time's up" else "Not this time", title(if (low) 25.sp else 32.sp, if (s.wasRight) Leaf else Color.White), Modifier.scale(hop.value))
+            Words(if (s.wasRight) listOf("Shabash!", "Spot on!", "Brilliant!", "Yes!")[(s.index + s.seed.mod(4)) % 4] else if (s.selected == null) "Time's up" else "Not this time", title(if (low) 25.sp else 32.sp, if (s.wasRight) Leaf else Color.White), Modifier.grow { hop.value })
             Words(
                 when {
                     s.mode == Mode.FAMILY -> if (s.wasRight) "${s.stake} points for ${s.team.name}" else "No points this turn"
@@ -416,6 +437,8 @@ private fun TurnScreen(s: GameState, act: PlayActions) = BoxWithConstraints(
     Modifier.fillMaxSize().clipToBounds().stage(TEAM_COLOURS[s.team.colour]).windowInsetsPadding(safe()),
 ) {
     val wide = maxWidth > maxHeight
+    // Whatever room is left once the name and the button are in. If that is too little, the scores wait for the next screen.
+    val board = minOf((s.teams.size * 44 + 14).dp, if (wide) 170.dp else 280.dp, maxHeight - 290.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
     val hero: @Composable (Modifier) -> Unit = { Hero(if (s.turn % 2 == 0) R.drawable.veer_idle else R.drawable.noor_idle, it) }
     val name: @Composable () -> Unit = {
         Words(s.team.name, title(44.sp, Color.White), Modifier.semantics { heading() }, center = true, maxLines = 2)
@@ -424,7 +447,7 @@ private fun TurnScreen(s: GameState, act: PlayActions) = BoxWithConstraints(
     val go: @Composable () -> Unit = {
         Column(Modifier.widthIn(max = 520.dp).padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Block(act.begin, Modifier.startsHere(s.turn, s.index).fillMaxWidth().heightIn(68.dp), Kesri, KesriLight) { Words("We're ready", title(25.sp, Dark)) }
-            Scores(s, Modifier.fillMaxWidth().height((s.teams.size * 44 + 14).dp.coerceAtMost(if (wide) 170.dp else 280.dp)))
+            if (board >= (s.teams.size * 24).dp) Scores(s, Modifier.fillMaxWidth().height(board))
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -458,7 +481,7 @@ private fun Ending(ground: Color, content: @Composable (tight: Boolean) -> Unit,
             ) { content(tight) }
         }
     }
-    if (maxWidth > maxHeight && maxHeight < 620.dp) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+    if (maxWidth > maxHeight && maxHeight < 620.dp && maxWidth > 520.dp) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         main(Modifier.weight(1.5f).fillMaxHeight())
         Column(Modifier.weight(1f).padding(end = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { buttons() }
     } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -468,10 +491,10 @@ private fun Ending(ground: Color, content: @Composable (tight: Boolean) -> Unit,
 }
 
 @Composable
-private fun sewing(key: Any): Float {
+private fun sewing(key: Any): () -> Float {
     val a = remember(key) { Animatable(0f) }
     LaunchedEffect(key) { a.animateTo(1f, tween(900)) }
-    return a.value
+    return remember(a) { { a.value } }
 }
 
 @Composable

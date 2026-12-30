@@ -3,6 +3,7 @@ package com.supersantsikhi.app.art
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.util.LruCache
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -136,6 +137,10 @@ object Phulkari {
             }
         }
     }
+
+    /** One motif, [px] pixels square, kept for next time. */
+    fun tile(row: Row, px: Int): Bitmap = synchronized(tiles) { tiles[row to px] ?: bitmap(row, 1, px).also { tiles.put(row to px, it) } }
+    private val tiles = object : LruCache<Pair<Row, Int>, Bitmap>(6 shl 20) { override fun sizeOf(key: Pair<Row, Int>, value: Bitmap) = value.byteCount }
 
     /** A band as a transparent bitmap, [height] pixels tall. */
     fun bitmap(row: Row, count: Int, height: Int): Bitmap {

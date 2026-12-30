@@ -14,6 +14,7 @@ import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -41,16 +42,17 @@ class TvServer(private val onPicture: (String?) -> Unit) {
     init { thread(isDaemon = true, name = "tv-door") { runCatching { while (true) { val s = door.accept(); thread(isDaemon = true, name = "tv-guest") { serve(s) } } } } }
 
     private fun serve(s: Socket) {
-        // The newest phone takes over from the one before.
-        synchronized(this) { val old = guest; guest = s; old }?.let(::bye)
         runCatching {
-            s.soTimeout = 10 * 60 * 1000 // a sleeping phone may come back, so give it ten minutes
+            s.soTimeout = 10_000
             val input = DataInputStream(BufferedInputStream(s.getInputStream()))
             while (true) {
                 val n = input.readInt()
                 if (n == 0) continue
                 if (n !in 1..LARGEST) break
                 val picture = clean(String(ByteArray(n).also(input::readFully), Charsets.UTF_8)) ?: break
+                // The newest phone takes over from the one before, but only once it has shown a real picture.
+                val old = synchronized(this) { if (s.isClosed) return@runCatching; guest.also { guest = s } }
+                if (old !== s) { old?.let(::bye); s.soTimeout = 10 * 60 * 1000 } // a sleeping phone may come back, so give it ten minutes
                 synchronized(this) { if (guest === s) onPicture(picture) }
             }
         }
@@ -72,16 +74,24 @@ class TvServer(private val onPicture: (String?) -> Unit) {
 }
 
 /** The phone's end. [onDown] comes exactly once, whether it never connected or was cut off; it is true if the TV said goodbye. */
-class TvClient(host: InetAddress, port: Int, private val onUp: () -> Unit, private val onDown: (goodbye: Boolean) -> Unit) {
-    private val socket = Socket()
+class TvClient(hosts: List<InetAddress>, port: Int, private val onUp: () -> Unit, private val onDown: (goodbye: Boolean) -> Unit) {
+    @Volatile private var socket = Socket()
+    @Volatile private var closed = false
     @Volatile private var goodbye = false
     private val queue = LinkedBlockingQueue<String>(200)
 
     init {
         thread(isDaemon = true, name = "tv-send") {
             runCatching {
+                // A TV can have several addresses, and not all of them have to work.
+                for ((n, h) in hosts.withIndex()) {
+                    if (closed) return@runCatching
+                    if (n > 0) socket = Socket()
+                    if (runCatching { socket.connect(InetSocketAddress(h, port), 4000) }.isSuccess) break
+                    runCatching { socket.close() }
+                }
+                if (closed || !socket.isConnected || socket.isClosed) return@runCatching
                 socket.tcpNoDelay = true
-                socket.connect(InetSocketAddress(host, port), 5000)
                 onUp()
                 // The TV says nothing until the end.
                 thread(isDaemon = true, name = "tv-watch") { runCatching { if (socket.getInputStream().read() == 1) goodbye = true }; close() }
@@ -96,7 +106,7 @@ class TvClient(host: InetAddress, port: Int, private val onUp: () -> Unit, priva
     }
 
     fun send(json: String) { if (!queue.offer(json)) close() }
-    fun close() { runCatching { socket.close() } }
+    fun close() { closed = true; runCatching { socket.close() } }
 }
 
 /** Runs on the TV while the app is open there. */
@@ -133,7 +143,7 @@ class WifiLink(context: Context, private val snapshot: () -> String, private val
     private val found = linkedMapOf<String, NsdServiceInfo>()
     private var search: NsdManager.DiscoveryListener? = null
     private var client: TvClient? = null
-    private var chosen: Triple<String, InetAddress, Int>? = null
+    private var chosen: Triple<String, List<InetAddress>, Int>? = null
     private var retried = false
     private val state = MutableStateFlow(Nearby())
     val nearby: StateFlow<Nearby> = state
@@ -162,12 +172,16 @@ class WifiLink(context: Context, private val snapshot: () -> String, private val
         state.update { it.copy(trying = name, failed = false) }
         val l = object : NsdManager.ResolveListener {
             override fun onResolveFailed(i: NsdServiceInfo, e: Int) { main.post { state.update { it.copy(trying = null, failed = true) } } }
-            override fun onServiceResolved(i: NsdServiceInfo) { main.post { val h = i.host; if (h == null) state.update { it.copy(trying = null, failed = true) } else { retried = false; connect(Triple(name, h, i.port)) } } }
+            override fun onServiceResolved(i: NsdServiceInfo) { main.post { val h = addresses(i); if (h.isEmpty()) state.update { it.copy(trying = null, failed = true) } else { retried = false; connect(Triple(name, h, i.port)) } } }
         }
         if (runCatching { nsd!!.resolveService(info, l) }.isFailure) state.update { it.copy(trying = null, failed = true) }
     }
 
-    private fun connect(to: Triple<String, InetAddress, Int>) {
+    /** The plain old kind of address first: every home network has it. */
+    @Suppress("DEPRECATION")
+    private fun addresses(i: NsdServiceInfo) = (if (Build.VERSION.SDK_INT >= 34) i.hostAddresses else listOfNotNull(i.host)).sortedBy { it !is Inet4Address }
+
+    private fun connect(to: Triple<String, List<InetAddress>, Int>) {
         chosen = to; client?.close()
         lateinit var c: TvClient
         c = TvClient(to.second, to.third,

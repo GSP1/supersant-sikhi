@@ -1,5 +1,7 @@
 package com.supersantsikhi.app.ui
 
+import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration.UI_MODE_TYPE_MASK
 import android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
 import androidx.compose.animation.core.Spring
@@ -16,7 +18,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,8 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -48,9 +49,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -144,38 +148,30 @@ fun Icon(path: String, tint: Color, size: Dp = 24.dp) {
 
 // ---------- cloth ----------
 
-/** A strip of embroidery as wide as its container. [reveal] sews it in from the left. */
-@Composable
-fun Band(row: Phulkari.Row, height: Dp, modifier: Modifier = Modifier, reveal: Float = 1f) {
-    BoxWithConstraints(modifier.fillMaxWidth().height(height).clipToBounds()) {
-        val px = with(LocalDensity.current) { height.roundToPx() }
-        // Whole motifs only, centred, so the pattern never ends mid-flower.
-        val count = (constraints.maxWidth / px).coerceAtLeast(1)
-        val image = remember(row, count, px) { Phulkari.bitmap(row, count, px).asImageBitmap() }
-        Canvas(Modifier.fillMaxSize()) {
-            val left = (size.width - image.width) / 2
-            clipRect(right = size.width * reveal) { drawImage(image, Offset(left, 0f)) }
-        }
-    }
-}
-
 /** One motif on its own. */
 @Composable
 fun Motif(row: Phulkari.Row, size: Dp, modifier: Modifier = Modifier) {
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val image = remember(row, px) { Phulkari.bitmap(row, 1, px).asImageBitmap() }
+    val image = remember(row, px) { Phulkari.tile(row, px).asImageBitmap() }
     Image(image, null, modifier.size(size), filterQuality = FilterQuality.Low)
 }
 
 /** The studio: dark, with a pool of light behind the action and a few soft beams from above. */
-fun Modifier.stage(glow: Color = Royal): Modifier = drawBehind {
-    drawRect(Night)
+fun Modifier.stage(glow: Color = Royal): Modifier = stage { glow }
+
+/** The same with lights that change. [glow] is only read while drawing, so a fade repaints this and nothing else. */
+fun Modifier.stage(glow: () -> Color): Modifier = drawWithCache {
     val c = Offset(size.width / 2, size.height * .36f); val r = maxOf(size.width, size.height) * .78f
-    drawRect(Brush.radialGradient(listOf(glow.copy(alpha = .95f), glow.copy(alpha = .5f), glow.copy(alpha = 0f)), c, r))
-    for (k in -3..3) {
+    val beams = (-3..3).map { k ->
         val top = size.width * (.5f + k * .11f); val foot = size.width * (.5f + k * .46f); val w = size.width * .09f
-        val beam = Path().apply { moveTo(top - w * .12f, 0f); lineTo(top + w * .12f, 0f); lineTo(foot + w, size.height); lineTo(foot - w, size.height); close() }
-        drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = .10f), Color.White.copy(alpha = 0f)), 0f, size.height * .72f))
+        Path().apply { moveTo(top - w * .12f, 0f); lineTo(top + w * .12f, 0f); lineTo(foot + w, size.height); lineTo(foot - w, size.height); close() }
+    }
+    val light = Brush.verticalGradient(listOf(Color.White.copy(alpha = .10f), Color.White.copy(alpha = 0f)), 0f, size.height * .72f)
+    onDrawBehind {
+        val g = glow()
+        drawRect(Night)
+        drawRect(Brush.radialGradient(listOf(g.copy(alpha = .95f), g.copy(alpha = .5f), g.copy(alpha = 0f)), c, r))
+        beams.forEach { drawPath(it, light) }
     }
 }
 
@@ -205,26 +201,31 @@ fun Modifier.khaddar(ground: Color, dark: Color = Color.Black): Modifier = backg
 
 /** A finished (or part-finished) phulkari: stitched rows from the bottom, tacking lines where rows are still to come. */
 @Composable
-fun ClothPiece(seed: Int, level: Level, done: Int, rowHeight: Dp, modifier: Modifier = Modifier, newest: Float = 1f) {
-    val rows = remember(seed, level) { Phulkari.rows(seed, level.skip) }
-    androidx.compose.foundation.layout.Column(
-        modifier.clip(RoundedCornerShape(4.dp)).khaddar(level.ground).padding(horizontal = 6.dp, vertical = 5.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        for (i in 14 downTo 0) {
-            if (i < done) Band(rows[i], rowHeight, reveal = if (i == done - 1) newest else 1f)
-            else Canvas(Modifier.fillMaxWidth().height(rowHeight)) {
-                val dash = 5.dp.toPx(); var x = 0f
-                while (x < size.width) {
-                    drawLine(Color.White.copy(alpha = .28f), Offset(x, size.height / 2), Offset(x + dash, size.height / 2), 1.5.dp.toPx())
-                    x += dash * 2.2f
-                }
+fun ClothPiece(seed: Int, level: Level, done: Int, rowHeight: Dp, modifier: Modifier = Modifier, newest: () -> Float = { 1f }) {
+    val px = with(LocalDensity.current) { rowHeight.roundToPx().coerceAtLeast(1) }
+    // One motif is stitched once and repeated along the row, so a wall full of cloths scrolls smoothly.
+    val threads = remember(seed, level, done, px) {
+        Phulkari.rows(seed, level.skip).take(done).map { ShaderBrush(ImageShader(Phulkari.tile(it, px).asImageBitmap(), TileMode.Repeated, TileMode.Clamp)) }
+    }
+    Canvas(modifier.clip(RoundedCornerShape(4.dp)).khaddar(level.ground).padding(horizontal = 6.dp, vertical = 5.dp).fillMaxWidth().height(rowHeight * 15 + 28.dp)) {
+        // Whole motifs only, centred, so the pattern never ends mid-flower.
+        val wide = (size.width / px).toInt().coerceAtLeast(1) * px.toFloat(); val left = ((size.width - wide) / 2).toInt().toFloat()
+        val dash = 5.dp.toPx()
+        for (i in 0..14) {
+            val top = ((14 - i) * (rowHeight.toPx() + 2.dp.toPx())).toInt().toFloat()
+            if (i < done) translate(left, top) { drawRect(threads[i], size = Size(wide * if (i == done - 1) newest() else 1f, px.toFloat())) }
+            else {
+                var x = 0f; val y = top + px / 2f
+                while (x < size.width) { drawLine(Color.White.copy(alpha = .28f), Offset(x, y), Offset(x + dash, y), 1.5.dp.toPx()); x += dash * 2.2f }
             }
         }
     }
 }
 
 // ---------- playing with a TV remote ----------
+
+/** Boxes and sticks describe themselves in one of two ways, so ask both. */
+fun Context.isTv() = resources.configuration.uiMode and UI_MODE_TYPE_MASK == UI_MODE_TYPE_TELEVISION || packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
 /** True on a Google TV, where there is no touch: something must always be lit, and OK presses it. */
 val LocalTv = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -309,13 +310,14 @@ fun Words(text: String, style: TextStyle, modifier: Modifier = Modifier, center:
 
 fun points(n: Int): String = "%,d".format(java.util.Locale.UK, n)
 
-/** Tablets are held further away and shared, so everything grows with the screen. */
+/** Tablets are held further away and shared, so everything grows with the screen. The words start large, so very large text settings stop at half as big again. */
 @Composable
 fun Sized(content: @Composable () -> Unit) {
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val d = LocalDensity.current
-    val tv = androidx.compose.ui.platform.LocalConfiguration.current.uiMode and UI_MODE_TYPE_MASK == UI_MODE_TYPE_TELEVISION
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val tv = remember(context) { context.isTv() }
     val short = minOf(window.width, window.height) / d.density
     val k = (short / 560f).coerceIn(1f, 1.5f)
-    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), LocalTv provides tv, content = content)
+    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale.coerceAtMost(1.5f)), LocalTv provides tv, content = content)
 }

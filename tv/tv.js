@@ -99,7 +99,7 @@
       const pts = m.mode === 'FAMILY' ? (m.right ? `${num(m.stake)} points for ${esc(t.n)}` : 'No points this turn') : m.right ? `${num(t.p)} points` : `You keep ${num(t.p)}`;
       return `<div class="told ${m.right ? 'yes' : ''}"><h2>${head}</h2><p>${pts}</p><p class="fact">${esc(m.fact)}</p></div>`;
     }
-    if (m.talk) return '<h2 class="lead">Ask the room!</h2><p>The clock is stopped, so talk it over.</p>';
+    if (m.talk) return `<h2 class="lead">Ask the room!</h2><p>${m.timed ? 'The clock is stopped, so talk it over.' : 'Talk it over. Anyone can help.'}</p>`;
     if (m.bibi) return `<div class="said">${BIBI}<p>${esc(m.bibi)}</p></div>`;
     if (m.retry) return `<h2 class="lead">Chardi kala!</h2><p>Have another go. ${m.chances ? `${m.chances} second chance${m.chances > 1 ? 's' : ''} left.` : 'That was the last second chance.'}</p>`;
     const where = m.mode === 'SOLO' ? [`For ${num(m.stake)}`, `Question ${Math.min(m.index + 1, m.total)} of ${m.total}, ${esc(m.level)}`] : [esc(t.n), `Round ${m.round} of ${m.rounds}, for ${num(m.stake)}`];

@@ -66,6 +66,10 @@ data class GameState(
     /** What this question is worth. */
     val stake get() = if (mode == Mode.SOLO) LADDER[index.coerceAtMost(14)] else round * 100
     val points get() = team.points
+    /** Rows stitched so far, counting a right answer that has only just been shown. */
+    val rows get() = index + if (phase == Phase.REVEALED && wasRight) 1 else 0
+    /** Stopping now would still leave a cloth to hang up. */
+    val keeps get() = mode == Mode.SOLO && phase != Phase.LOCKED && rows > 0
 }
 
 /** The rules, with no Android and no clock, so they can be tested directly. */
@@ -115,7 +119,7 @@ class Game(private val picker: Picker, private val random: Random = Random.Defau
             // A forgiven answer: it comes off the board and the question carries on.
             return s.copy(
                 phase = Phase.ASKING, retry = true, chances = s.chances - 1, selected = null,
-                removed = s.removed + listOfNotNull(s.selected), timeLeft = s.level.seconds, poll = null,
+                removed = s.removed + listOfNotNull(s.selected), timeLeft = s.level.seconds, poll = null, bibi = null,
             )
         }
         val miss = s.missed + Missed(q.text, q.answer, q.fact)
@@ -180,9 +184,12 @@ class Game(private val picker: Picker, private val random: Random = Random.Defau
 
     fun endTalk(s: GameState) = s.copy(sangatTalk = false)
 
-    /** Stop now and keep every point. */
-    fun walk(s: GameState) =
-        if (s.mode == Mode.SOLO && s.phase == Phase.ASKING) s.copy(phase = Phase.FINISHED, walked = true) else s
+    /** Stop now, whatever is on the screen, and keep what has been won. Null if there is nothing to keep. */
+    fun stop(s: GameState): GameState? {
+        if (s.phase == Phase.LOCKED) return stop(reveal(s)) // an answer that is locked in counts
+        if (!s.keeps) return null
+        return s.copy(index = s.rows, phase = Phase.FINISHED, walked = s.rows < s.total && !(s.phase == Phase.REVEALED && !s.wasRight))
+    }
 
     private fun poll(s: GameState, left: List<Int>): List<Int> {
         val base = listOf(80, 70, 60, 50, 42)[s.asked.question.level]

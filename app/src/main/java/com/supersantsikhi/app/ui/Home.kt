@@ -57,10 +57,11 @@ import java.util.Date
 @Composable
 fun HomeScreen(ui: Ui, onPlay: () -> Unit, onFamily: () -> Unit, onTv: () -> Unit, onWall: () -> Unit, onSettings: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().stage().windowInsetsPadding(safe())) {
-        val wide = maxWidth > maxHeight
+        val wide = maxWidth > maxHeight && maxWidth > 520.dp
         val low = maxHeight < 700.dp
+        val short = maxHeight < 360.dp
         val menu: @Composable () -> Unit = {
-            Column(Modifier.widthIn(max = 480.dp).padding(18.dp, 8.dp, 18.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(if (low) 10.dp else 14.dp)) {
+            Column(Modifier.widthIn(max = 480.dp).then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(18.dp, 8.dp, 18.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(if (low) 10.dp else 14.dp)) {
                 Block(onPlay, Modifier.startsHere().fillMaxWidth().wire().heightIn(if (low) 66.dp else 78.dp), Kesri, KesriLight) {
                     Icon(Icons.PLAY, Dark, 24.dp); Spacer(Modifier.size(12.dp)); Words("Play", title(31.sp, Dark))
                 }
@@ -83,7 +84,7 @@ fun HomeScreen(ui: Ui, onPlay: () -> Unit, onFamily: () -> Unit, onTv: () -> Uni
 @Composable
 private fun Marquee(modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val h = maxHeight; val w = maxWidth
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(h * .05f)) {
+    if (h > 70.dp)     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(h * .05f)) {
         Cast3D(R.drawable.logo, Modifier.widthIn(max = minOf(w * .84f, h * .9f, 460.dp)), "SuperSant Sikhi", Alignment.Center)
         if (HEROES) Box(Modifier.height(h * .55f), contentAlignment = Alignment.BottomCenter) {
             Hero(R.drawable.noor_idle, Modifier.height(h * .52f).offset(x = h * .18f)); Hero(R.drawable.veer_idle, Modifier.height(h * .55f).offset(x = -h * .18f))
@@ -99,10 +100,10 @@ private fun Choice(icon: String, text: String, onClick: () -> Unit, tint: Color 
 
 /** Title bar and page used by everything behind the home screen. */
 @Composable
-fun Page(name: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun Page(name: String, onBack: () -> Unit, startAtBack: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().stage().windowInsetsPadding(safe()), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.BACK, "Back", onBack)
+            RoundIcon(Icons.BACK, "Back", onBack, Modifier.startsHere(on = startAtBack))
             Words(name, title(28.sp, Pale), Modifier.padding(start = 14.dp).semantics { heading() })
         }
         content()
@@ -132,8 +133,12 @@ fun LevelsScreen(ui: Ui, onBack: () -> Unit, onPick: (Level) -> Unit) = Page("Pi
 fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit) = Page("Family game", onBack) {
     val teams = remember {
         mutableStateListOf<Team>().apply {
-            val saved = ui.teamNames
-            repeat(saved.size.coerceIn(2, 6)) { add(Team(saved.getOrNull(it) ?: TEAM_NAMES[it], it, if (it == 0) Level.EASY else Level.MEDIUM)) }
+            // Team Rani stays rani pink, wherever it stood last time. Other names take the colours that are left.
+            val saved = ui.teamNames.take(6)
+            val own = saved.map { TEAM_NAMES.indexOf(it) }.let { all -> all.mapIndexed { i, c -> c.takeIf { it >= 0 && all.indexOf(c) == i } } }
+            val left = TEAM_COLOURS.indices.filterTo(mutableListOf()) { it !in own }
+            saved.forEachIndexed { i, n -> add(Team(n, own[i] ?: left.removeAt(0), if (i == 0) Level.EASY else Level.MEDIUM)) }
+            while (size < 2) { val c = left.removeAt(0); add(Team(TEAM_NAMES[c], c, if (isEmpty()) Level.EASY else Level.MEDIUM)) }
         }
     }
     var rounds by remember { mutableIntStateOf(5) }
@@ -149,15 +154,15 @@ fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit)
                         Box(Modifier.size(14.dp, 40.dp).background(TEAM_COLOURS[t.colour], RoundedCornerShape(5.dp)))
                         // Typing with a TV remote is no fun, so there the teams go by their colours.
                         if (LocalTv.current) Words(t.name, title(21.sp, Pale), Modifier.weight(1f).padding(start = 12.dp)) else BasicTextField(
-                            t.name, { v -> teams[i] = t.copy(name = v.replace("\n", "").take(16)) },
+                            t.name, { v -> if (i < teams.size) teams[i] = t.copy(name = v.replace("\n", "").take(16).trimEnd(Char::isHighSurrogate)) },
                             Modifier.weight(1f).heightIn(48.dp).padding(start = 12.dp, end = 8.dp).semantics { contentDescription = "Name of team ${i + 1}" },
                             textStyle = title(21.sp, Pale), singleLine = true, cursorBrush = SolidColor(Kesri),
                             decorationBox = { f -> Box(contentAlignment = Alignment.CenterStart) { if (t.name.isEmpty()) Words(TEAM_NAMES[t.colour], title(21.sp, Line)); f() } },
                         )
-                        if (teams.size > 2) RoundIcon(Icons.CLOSE, "Remove ${t.name}", { teams.removeAt(i) })
+                        if (teams.size > 2) RoundIcon(Icons.CLOSE, "Remove ${t.name}", { if (teams.size > 2) teams.remove(t) })
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val step = { d: Int -> teams[i] = t.copy(level = Level.single[(t.level.ordinal + d + 5) % 5]) }
+                        val step = { d: Int -> if (i < teams.size) teams[i] = t.copy(level = Level.single[(t.level.ordinal + d + 5) % 5]) }
                         RoundIcon(Icons.BACK, "Easier level for ${t.name}", { step(-1) })
                         Box(Modifier.weight(1f).height(48.dp).background(t.level.ground, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                             Words(t.level.title, title(20.sp, Pale))
@@ -168,8 +173,7 @@ fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit)
             }
             if (teams.size < 6) Block(
                 {
-                    val c = TEAM_COLOURS.indices.first { n -> teams.none { it.colour == n } }
-                    teams.add(Team(TEAM_NAMES[c], c, Level.EASY))
+                    TEAM_COLOURS.indices.firstOrNull { n -> teams.none { it.colour == n } }?.let { c -> teams.add(Team(TEAM_NAMES[c], c, Level.EASY)) }
                 }, Modifier.fillMaxWidth().heightIn(56.dp), Panel, Line,
             ) { Icon(Icons.PLUS, Pale, 20.dp); Spacer(Modifier.size(10.dp)); Words("Add a team", title(19.sp, Pale)) }
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,7 +194,7 @@ fun FamilyScreen(ui: Ui, onBack: () -> Unit, onStart: (List<Team>, Int) -> Unit)
 }
 
 @Composable
-fun WallScreen(ui: Ui, onBack: () -> Unit) = Page("My cloths", onBack) {
+fun WallScreen(ui: Ui, onBack: () -> Unit) = Page("My cloths", onBack, startAtBack = true) {
     if (ui.cloths.isEmpty()) Column(
         Modifier.fillMaxSize().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (HEROES) Arrangement.Bottom else Arrangement.Center,
     ) {

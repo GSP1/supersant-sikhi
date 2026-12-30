@@ -32,11 +32,12 @@ class Audio(context: Context) {
     fun thinking(on: Boolean) {
         if (on) {
             if (bed == null) bed = MediaPlayer.create(app, R.raw.think, attributes, 0)?.apply { isLooping = true; setVolume(.7f, .7f) }
-            bed?.start()
-        } else {
-            bed?.release(); bed = null
-        }
+            bed?.let { if (!it.isPlaying) it.start() }
+        } else bed?.let { if (it.isPlaying) { it.pause(); it.seekTo(0) } } // keep it: opening it again would make the next question stutter
     }
+
+    /** Gives the player back while the app is out of sight. */
+    fun rest() { bed?.release(); bed = null }
 
     fun say(text: String) {
         val engine = tts
@@ -59,5 +60,5 @@ class Audio(context: Context) {
 
     fun hush() { waiting = null; if (ready) tts?.stop() }
 
-    fun release() { thinking(false); pool.release(); tts?.shutdown(); tts = null }
+    fun release() { rest(); pool.release(); tts?.shutdown(); tts = null }
 }

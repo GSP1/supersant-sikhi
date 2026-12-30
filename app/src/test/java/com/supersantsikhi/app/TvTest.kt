@@ -41,7 +41,7 @@ class WifiTest {
     private fun take() = got.poll(5, TimeUnit.SECONDS) ?: "nothing"
     private fun lobby(n: Int) = TvState.lobby(Settings(), n, "tap")
     private fun join(down: CountDownLatch = CountDownLatch(1)): TvClient {
-        val up = CountDownLatch(1); val c = TvClient(here, server.port, up::countDown) { goodbye = it; down.countDown() }
+        val up = CountDownLatch(1); val c = TvClient(listOf(here), server.port, up::countDown) { goodbye = it; down.countDown() }
         assertTrue(up.await(5, TimeUnit.SECONDS)); return c
     }
 
@@ -62,13 +62,14 @@ class WifiTest {
     }
     @Test fun nobodyIsHome() {
         val port = server.port; server.close(); val down = CountDownLatch(1)
-        TvClient(here, port, { fail("connected") }) { down.countDown() }; assertTrue(down.await(8, TimeUnit.SECONDS))
+        TvClient(listOf(here), port, { fail("connected") }) { down.countDown() }; assertTrue(down.await(8, TimeUnit.SECONDS))
     }
     @Test fun strangersAreTurnedAway() {
         for (bad in listOf("hello", "{}", "{\"v\":1}", "{\"v\":2,\"screen\":\"lobby\"}")) assertNull(bad, TvServer.clean(bad))
         // Nothing after the picture may ride along into the page.
         val sly = TvServer.clean("{\"v\":1,\"screen\":\"lobby\"});alert(1);({}"); assertFalse(sly.orEmpty().contains("alert"))
-        Socket(here, server.port).use { s -> DataOutputStream(s.getOutputStream()).apply { writeInt(900_000_000); flush() }; assertEquals("gone", take()) }
+        Socket(here, server.port).use { s -> DataOutputStream(s.getOutputStream()).apply { writeInt(900_000_000); flush() }; Thread.sleep(300) }
+        assertTrue(got.isEmpty())
         val c = join(); c.send(lobby(7)); assertEquals(7, JSONObject(take()).getInt("cueId")); server.close()
     }
 }

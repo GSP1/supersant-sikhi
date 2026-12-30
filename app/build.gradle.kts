@@ -17,8 +17,8 @@ android {
         applicationId = "com.supersantsikhi.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.2.1"
         val castId = providers.gradleProperty("cast.appId").getOrElse("").trim()
         buildConfigField("String", "CAST_APP_ID", "\"$castId\"")
     }
@@ -42,6 +42,9 @@ android {
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
+
+    // The heroes are switched off for now, so leave their pictures out of the TV page too.
+    androidResources { ignoreAssetsPatterns += listOf("!veer_*", "!noor_*") }
 
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {

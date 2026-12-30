@@ -91,4 +91,43 @@ class FlowTest {
         rule.onNodeWithText("Shuffle all questions back in").performScrollTo(); tap("Shuffle all questions back in"); tap("Tap again"); assertEquals(0, vm.ui.value.asked)
         press("Back"); tap("TV"); captureScreenRoboImage("build/shots/phone/21-tv-sheet.png"); rule.onNodeWithText("Cable or wireless display").assertExists(); rule.onNodeWithText("Google TV or Android TV").assertExists(); rule.onNodeWithText("Chromecast").assertDoesNotExist()
     }
+
+    @Test fun leavingAfterARightAnswerKeepsIt() {
+        tap("Play"); tap("Easy"); answer(true); assertEquals(Phase.REVEALED, g.phase)
+        press("Leave the game"); tap("Stop and keep points")
+        assertEquals(Phase.FINISHED, g.phase); assertEquals(100, g.points); assertEquals(1, Store(app).cloths.single().rows); assertEquals(100, Store(app).best(1))
+    }
+
+    @Test fun leavingAtASafeRowKeepsIt() {
+        tap("Play"); tap("Easy"); repeat(5) { answer(true); tap("Next question") }; assertEquals(Phase.MILESTONE, g.phase)
+        vm.leave(); pause(50); assertEquals(Phase.FINISHED, g.phase); assertEquals(1000, g.points); assertEquals(5, Store(app).cloths.single().rows)
+    }
+
+    @Test fun leavingWithNothingWonGoesHome() {
+        tap("Play"); tap("Easy"); press("Leave the game"); rule.onNodeWithText("This game won't be saved.").assertExists(); tap("Leave")
+        assertEquals(Screen.HOME, vm.ui.value.screen); assertTrue(Store(app).cloths.isEmpty())
+    }
+
+    @Test fun theClockWaitsWhileLeavingIsBeingDecided() {
+        tap("Play"); tap("Expert"); pause(2000); press("Leave the game"); val t = g.timeLeft; pause(20_000); assertEquals(t, g.timeLeft)
+        tap("Keep playing"); pause(3000); assertTrue(g.timeLeft < t)
+    }
+
+    @Test fun twoFingersOnTheLastButtonHangOneCloth() {
+        tap("Play"); tap("Easy"); answer(true); tap("Next question"); repeat(3) { answer(false) }; assertEquals(Phase.REVEALED, g.phase)
+        vm.next(); vm.next(); vm.next(); pause(50); assertEquals(Phase.FINISHED, g.phase); assertEquals(1, Store(app).cloths.size)
+    }
+
+    @Test fun teamsKeepTheirColours() {
+        tap("Family game"); tap("Add a team"); press("Remove Team Kesri"); tap("Start"); assertEquals(listOf("Team Rani" to 1, "Team Ferozi" to 2), g.teams.map { it.name to it.colour })
+        press("Leave the game"); tap("Leave"); tap("Family game"); tap("Add a team"); tap("Start")
+        assertEquals(listOf("Team Rani" to 1, "Team Ferozi" to 2, "Team Kesri" to 0), g.teams.map { it.name to it.colour })
+    }
+
+    @Test fun seenQuestionsAreWrittenOncePerQuestion() {
+        tap("Play"); tap("Easy"); var n = 0
+        val p = app.getSharedPreferences("supersant", 0); val l = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, k -> if (k == "seen") n++ }
+        p.edit().putString("seen", "").commit(); p.registerOnSharedPreferenceChangeListener(l); pause(10_000); assertEquals(0, n)
+        press("Swap it"); pause(100); assertEquals(1, n)
+    }
 }

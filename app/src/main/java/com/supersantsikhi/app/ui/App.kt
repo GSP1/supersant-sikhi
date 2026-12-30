@@ -14,7 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,7 +38,7 @@ import com.supersantsikhi.app.Screen
 import com.supersantsikhi.app.Ui
 import com.supersantsikhi.app.game.Mode
 import com.supersantsikhi.app.game.Phase
-import com.supersantsikhi.app.game.Team
+import com.supersantsikhi.app.game.GameState
 import com.supersantsikhi.app.tv.Nearby
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,7 +53,9 @@ class TvActions(
 fun App(vm: GameViewModel, tv: TvActions) = Sized {
     val ui by vm.ui.collectAsStateWithLifecycle()
     var tvOpen by rememberSaveable { mutableStateOf(false) }
-    var quitting by rememberSaveable { mutableStateOf(false) }
+    var quitting by remember { mutableStateOf(false) }
+    LaunchedEffect(quitting) { vm.hold(quitting) }
+    val act = remember(vm) { PlayActions(vm::select, vm::lock, vm::next, vm::use, vm::endTalk, { quitting = true }, vm::readAloud, vm::beginTurn, vm::again, { vm.go(Screen.HOME) }) }
     val home = { vm.go(Screen.HOME) }
     val game = ui.game
 
@@ -64,15 +68,9 @@ fun App(vm: GameViewModel, tv: TvActions) = Sized {
         Screen.FAMILY -> FamilyScreen(ui, home, vm::startFamily)
         Screen.WALL -> WallScreen(ui, home)
         Screen.SETTINGS -> SettingsScreen(ui, home, vm::change, vm::freshQuestions)
-        Screen.GAME -> if (game != null) PlayScreen(game, PlayActions(
-            vm::select, vm::lock, vm::next, vm::use, vm::endTalk, { quitting = true }, vm::readAloud, vm::beginTurn,
-            again = {
-                if (game.mode == Mode.SOLO) vm.startSolo(game.level)
-                else vm.startFamily(game.teams.map { Team(it.name, it.colour, it.level) }, game.rounds)
-            }, home,
-        ))
+        Screen.GAME -> if (game != null) PlayScreen(game, act)
     }
-    if (quitting && game != null) QuitDialog(game.mode == Mode.SOLO && game.index > 0 && game.phase == Phase.ASKING, points(game.points), { quitting = false }) { quitting = false; vm.leave() }
+    if (quitting && game != null) QuitDialog(game, { quitting = false }) { quitting = false; vm.leave() }
     if (tvOpen) TvDialog(ui, tv) { tv.stopLooking(); tvOpen = false }
 }
 
@@ -91,10 +89,17 @@ private fun Sheet(name: String, onClose: () -> Unit, content: @Composable () -> 
 }
 
 @Composable
-private fun QuitDialog(keeps: Boolean, points: String, onStay: () -> Unit, onLeave: () -> Unit) = Sheet(if (keeps) "Stop here?" else "Leave the game?", onStay) {
-    Words(if (keeps) "You'll keep $points points and your cloth goes on the wall." else "This game won't be saved.", body(18.sp, Pale))
+private fun QuitDialog(s: GameState, onStay: () -> Unit, onLeave: () -> Unit) = Sheet(if (s.keeps) "Stop here?" else "Leave the game?", onStay) {
+    Words(
+        when {
+            s.mode == Mode.SOLO && s.phase == Phase.LOCKED -> "Your answer is locked in, so it will count."
+            s.keeps && s.points > 0 -> "You'll keep ${points(s.points)} points and your cloth goes on the wall."
+            s.keeps -> "Your cloth goes on the wall."
+            else -> "This game won't be saved."
+        }, body(18.sp, Pale),
+    )
     Block(onStay, Modifier.startsHere().fillMaxWidth().heightIn(60.dp), Kesri, KesriLight) { Words("Keep playing", title(21.sp, Dark)) }
-    Block(onLeave, Modifier.fillMaxWidth().heightIn(54.dp), Panel, Line) { Words(if (keeps) "Stop and keep points" else "Leave", title(18.sp, Pale)) }
+    Block(onLeave, Modifier.fillMaxWidth().heightIn(54.dp), Panel, Line) { Words(if (s.keeps && s.points > 0) "Stop and keep points" else if (s.keeps) "Stop" else "Leave", title(18.sp, Pale)) }
 }
 
 @Composable

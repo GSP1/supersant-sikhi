@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.thread
 import kotlin.random.Random
 
 enum class Screen { HOME, LEVELS, FAMILY, GAME, WALL, SETTINGS }
@@ -52,19 +53,23 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var cueId = 0
     private var cue: String? = null
     private var inFront = false
+    private var held = false
     private var castName: String? = null
     private var displayName: String? = null
     private var wifiName: String? = null
 
-    private val _ui = MutableStateFlow(home())
+    // Reading 740 questions takes a moment on a slow TV, so start before anyone presses Play.
+    init { thread(isDaemon = true, name = "questions") { bank } }
+
+    private val _ui = MutableStateFlow(home(0))
     val ui: StateFlow<Ui> = _ui
 
     /** Set by the activity: carries each new picture to whichever TV is connected. */
     var toTv: (String) -> Unit = {}
 
-    private fun home() = Ui(
+    private fun home(count: Int = bank.size) = Ui(
         settings = store.settings, cloths = store.cloths, best = Level.entries.map { store.best(it.ordinal) },
-        teamNames = store.teamNames, asked = store.seen.size, bank = bank.size,
+        teamNames = store.teamNames, asked = store.seen.size, bank = count,
     )
 
     fun go(screen: Screen) { tap(); _ui.update { home().copy(screen = screen, tv = it.tv) }; publish() }
@@ -79,6 +84,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun startFamily(teams: List<Team>, rounds: Int) {
         store.teamNames = teams.map { it.name }
         begin { it.family(teams, rounds, Random.nextInt(1, Int.MAX_VALUE), store.settings.timer) }
+    }
+
+    fun again() {
+        val g = _ui.value.game ?: return
+        if (g.mode == Mode.SOLO) startSolo(g.level) else startFamily(g.teams.map { Team(it.name, it.colour, it.level) }, g.rounds)
     }
 
     private fun begin(make: (Game) -> GameState) {
@@ -109,9 +119,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun next() {
-        audio.hush(); tap()
+        val before = _ui.value.game
         step { next(it) }
-        when (_ui.value.game?.phase) {
+        val now = _ui.value.game
+        if (now === before) return // a second finger on the same button
+        audio.hush(); tap()
+        when (now?.phase) {
             Phase.MILESTONE -> sound(Cue.MILESTONE)
             Phase.FINISHED -> finish()
             else -> Unit
@@ -130,8 +143,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Leave the game. In a solo game the points so far are kept. */
     fun leave() {
         val g = _ui.value.game ?: return
-        if (g.mode == Mode.SOLO && g.phase == Phase.ASKING && g.index > 0) { step { walk(it) }; finish(); publish() }
-        else { stopClocks(); audio.hush(); go(Screen.HOME) }
+        if (g.phase == Phase.FINISHED) return go(Screen.HOME)
+        stopClocks(); audio.hush()
+        val end = engine?.stop(g) ?: return go(Screen.HOME)
+        _ui.update { it.copy(game = end) }; finish(); publish()
     }
 
     fun readAloud() { _ui.value.game?.let(::speak) }
@@ -147,13 +162,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Whatever should be running for this state: the clock, the pause before the reveal, the music. */
     private fun settle(s: GameState, old: GameState? = null) {
-        picker?.let { store.seen = it.seenIds }
         val fresh = old == null || old.asked != s.asked || old.phase == Phase.TURN
+        if (fresh) picker?.let { store.seen = it.seenIds }
         if (s.phase == Phase.ASKING) {
             if (clock?.isActive != true) clock = viewModelScope.launch {
                 while (true) {
                     delay(1000)
-                    if (!inFront) continue
+                    if (!inFront || held) continue
                     val before = _ui.value.game ?: break
                     if (before.phase != Phase.ASKING) break
                     step { tick(it) }
@@ -213,7 +228,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** With a TV connected the sound comes from the TV, not from both. */
     private fun sound(c: Cue) {
         cueId++; cue = c.file
-        if (store.settings.sound && _ui.value.tv == null) audio.play(c)
+        if (inFront && store.settings.sound && _ui.value.tv == null) audio.play(c)
     }
 
     private fun music() {
@@ -225,7 +240,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun picture(): String {
         val u = _ui.value
         val g = u.game.takeIf { u.screen == Screen.GAME }
-        return if (g == null) TvState.lobby(u.settings, cueId, cue) else TvState.game(g, u.settings, cueId, cue)
+        val s = u.settings.copy(music = u.settings.music && inFront) // the TV goes quiet while the phone is away
+        return if (g == null) TvState.lobby(s, cueId, cue) else TvState.game(g, s, cueId, cue)
     }
 
     private fun publish() = toTv(picture())
@@ -235,7 +251,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun displayChanged(name: String?) { displayName = name; tvChanged() }
     private fun tvChanged() { _ui.update { it.copy(tv = castName ?: wifiName ?: displayName) }; music(); publish() }
 
-    fun front(on: Boolean) { inFront = on; if (!on) audio.hush(); music() }
+    fun front(on: Boolean) { inFront = on; if (!on) audio.hush(); music(); if (!on) audio.rest(); publish() }
+
+    /** Stops the clock while something covers the question. */
+    fun hold(on: Boolean) { held = on }
 
     fun change(s: Settings) { store.settings = s; _ui.update { it.copy(settings = s) }; tap(); publish() }
 

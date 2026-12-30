@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.mediarouter.app.MediaRouteChooserDialog
 import androidx.mediarouter.media.MediaRouteSelector
@@ -35,6 +36,7 @@ import com.supersantsikhi.app.tv.TvPage
 import com.supersantsikhi.app.tv.WifiLink
 import com.supersantsikhi.app.ui.App
 import com.supersantsikhi.app.ui.TvActions
+import com.supersantsikhi.app.ui.isTv
 
 class MainActivity : AppCompatActivity() {
     private val vm: GameViewModel by viewModels()
@@ -43,7 +45,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var wifi: WifiLink
 
     // On a Google TV the app waits for a phone, and hands it the whole screen when one arrives.
-    private val onTv by lazy { packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }
+    private val onTv by lazy { isTv() }
     private lateinit var host: TvHost
     private var guest by mutableStateOf(false)
     private var picture: String? = null
@@ -69,8 +71,8 @@ class MainActivity : AppCompatActivity() {
         )
         setContent {
             val ui by vm.ui.collectAsStateWithLifecycle()
-            // A phone in play stays awake. A TV may dim behind the menus, but not in the middle of a game.
-            val awake = !onTv || guest || ui.screen == Screen.GAME
+            // Stay awake in a game or while showing on a TV, and let the screen sleep as usual behind the menus.
+            val awake = guest || ui.tv != null || ui.screen == Screen.GAME
             LaunchedEffect(awake) { if (awake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             if (guest) {
                 BackHandler { host.sendAway() }
@@ -83,7 +85,7 @@ class MainActivity : AppCompatActivity() {
     /** A picture from the phone, or null once it has gone. */
     private fun guestPicture(json: String?) {
         picture = json
-        if (guest != (json != null)) { guest = json != null; vm.front(!guest) }
+        if (guest != (json != null)) { guest = json != null; vm.front(!guest && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
         if (json != null) page?.show(json)
     }
 
