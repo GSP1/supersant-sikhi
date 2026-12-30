@@ -75,8 +75,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import com.supersantsikhi.app.R
-import com.supersantsikhi.app.art.Phulkari
 import com.supersantsikhi.app.game.Level
 
 // ---------- colour ----------
@@ -95,10 +99,8 @@ val Leaf = Color(0xFF7BE59B)
 val Right = Color(0xFF177F41)
 val Wrong = Color(0xFFB3202C)
 
-val Level.ground get() = Color(cloth)
-val Level.shadow get() = Color(deep)
-fun thread(i: Int) = Color(Phulkari.THREADS[i])
-/** Team colours are threads, darkened where white text has to sit on them. */
+val Level.ground get() = Color(colour)
+/** Dark enough for white words. */
 val TEAM_COLOURS = listOf(0xFFC94C06, 0xFFC21A58, 0xFF12717F, 0xFF55740F, 0xFF3450A8, 0xFF8A2C2C).map(::Color)
 val TEAM_NAMES = listOf("Team Kesri", "Team Rani", "Team Ferozi", "Team Mehndi", "Team Neela", "Team Laal")
 
@@ -134,7 +136,7 @@ object Icons {
     const val SWAP = "M7 3L2 8L7 13V9.6H15V6.4H7ZM17 11V14.4H9V17.6H17V21L22 16Z"
     const val PLAY = "M6 3.2C6 2.4 6.9 1.9 7.6 2.3L21 11C21.7 11.5 21.7 12.5 21 13L7.6 21.7C6.9 22.1 6 21.6 6 20.8Z"
     const val GEAR = "M10.2 1.5H13.8L14.4 4.6L16.4 5.5L19 3.7L21.5 6.2L19.7 8.8L20.4 10.7L23.5 11.3V13.8L20.4 14.4L19.6 16.3L21.4 18.9L18.9 21.4L16.3 19.6L14.4 20.4L13.8 23.5H10.2L9.6 20.4L7.7 19.6L5.1 21.4L2.6 18.9L4.4 16.3L3.6 14.4L.5 13.8V11.3L3.6 10.7L4.4 8.8L2.6 6.2L5.1 3.7L7.7 5.5L9.6 4.6ZM12 8.3A4 4 0 1 0 12 16.7A4 4 0 1 0 12 8.3Z"
-    const val CLOTH = "M3 3H21V17L19 19.5L17 17L15 19.5L13 17L11 19.5L9 17L7 19.5L5 17L3 19.5ZM12 5.5L7.5 10L12 14.5L16.5 10Z"
+    const val TROPHY = "M6 2H18V4H22V7C22 10 20 12 17.4 12.3C16.5 14 15 15.2 13.2 15.7V18.5H17V22H7V18.5H10.8V15.7C9 15.2 7.5 14 6.6 12.3C4 12 2 10 2 7V4H6ZM6 6.3H4.3V7C4.3 8.6 5 9.6 6 9.9ZM18 6.3V9.9C19 9.6 19.7 8.6 19.7 7V6.3Z"
     const val STAR = "M12 1.5L15.1 8.3L22.5 9.2L17 14.2L18.5 21.5L12 17.9L5.5 21.5L7 14.2L1.5 9.2L8.9 8.3Z"
     const val MINUS = "M4 10.2H20V13.8H4Z"
     const val PLUS = "M10.2 4H13.8V10.2H20V13.8H13.8V20H10.2V13.8H4V10.2H10.2Z"
@@ -146,15 +148,7 @@ fun Icon(path: String, tint: Color, size: Dp = 24.dp) {
     Canvas(Modifier.size(size)) { scale(this.size.width / 24f, pivot = Offset.Zero) { drawPath(p, tint) } }
 }
 
-// ---------- cloth ----------
-
-/** One motif on its own. */
-@Composable
-fun Motif(row: Phulkari.Row, size: Dp, modifier: Modifier = Modifier) {
-    val px = with(LocalDensity.current) { size.roundToPx() }
-    val image = remember(row, px) { Phulkari.tile(row, px).asImageBitmap() }
-    Image(image, null, modifier.size(size), filterQuality = FilterQuality.Low)
-}
+// ---------- the stage ----------
 
 /** The studio: dark, with a pool of light behind the action and a few soft beams from above. */
 fun Modifier.stage(glow: Color = Royal): Modifier = stage { glow }
@@ -175,7 +169,7 @@ fun Modifier.stage(glow: () -> Color): Modifier = drawWithCache {
     }
 }
 
-/** A bar that comes to a point at both ends, like a stretched phulkari diamond. */
+/** A bar that comes to a point at both ends. */
 object Pointed : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val tip = minOf(size.height * .36f, size.width * .12f, with(density) { 26.dp.toPx() }); val h = size.height
@@ -190,33 +184,18 @@ fun Modifier.wire(): Modifier = drawBehind { drawLine(Line.copy(alpha = .75f), O
 
 fun Modifier.box(shape: Shape = RoundedCornerShape(12.dp), fill: Color = Panel, edge: Color = Line): Modifier = background(fill, shape).border(2.dp, edge, shape)
 
-/** Khaddar: hand-spun cotton with a faint, slightly uneven weave. */
-fun Modifier.khaddar(ground: Color, dark: Color = Color.Black): Modifier = background(ground).drawBehind {
-    val step = 5.dp.toPx()
-    var x = 0f; var i = 0
-    while (x < size.width) { drawLine(dark.copy(alpha = if (i % 3 == 0) .055f else .03f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx()); x += step; i++ }
-    var y = 0f; i = 0
-    while (y < size.height) { drawLine(Color.White.copy(alpha = if (i % 4 == 0) .045f else .02f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx()); y += step; i++ }
-}
-
-/** A finished (or part-finished) phulkari: stitched rows from the bottom, tacking lines where rows are still to come. */
+/** One star for every right answer: fifteen of them, in rows of five. The last one won spins in. */
 @Composable
-fun ClothPiece(seed: Int, level: Level, done: Int, rowHeight: Dp, modifier: Modifier = Modifier, newest: () -> Float = { 1f }) {
-    val px = with(LocalDensity.current) { rowHeight.roundToPx().coerceAtLeast(1) }
-    // One motif is stitched once and repeated along the row, so a wall full of cloths scrolls smoothly.
-    val threads = remember(seed, level, done, px) {
-        Phulkari.rows(seed, level.skip).take(done).map { ShaderBrush(ImageShader(Phulkari.tile(it, px).asImageBitmap(), TileMode.Repeated, TileMode.Clamp)) }
-    }
-    Canvas(modifier.clip(RoundedCornerShape(4.dp)).khaddar(level.ground).padding(horizontal = 6.dp, vertical = 5.dp).fillMaxWidth().height(rowHeight * 15 + 28.dp)) {
-        // Whole motifs only, centred, so the pattern never ends mid-flower.
-        val wide = (size.width / px).toInt().coerceAtLeast(1) * px.toFloat(); val left = ((size.width - wide) / 2).toInt().toFloat()
-        val dash = 5.dp.toPx()
-        for (i in 0..14) {
-            val top = ((14 - i) * (rowHeight.toPx() + 2.dp.toPx())).toInt().toFloat()
-            if (i < done) translate(left, top) { drawRect(threads[i], size = Size(wide * if (i == done - 1) newest() else 1f, px.toFloat())) }
-            else {
-                var x = 0f; val y = top + px / 2f
-                while (x < size.width) { drawLine(Color.White.copy(alpha = .28f), Offset(x, y), Offset(x + dash, y), 1.5.dp.toPx()); x += dash * 2.2f }
+fun Stars(done: Int, size: Dp, modifier: Modifier = Modifier) {
+    val spin = remember(done) { Animatable(0f) }
+    LaunchedEffect(done) { spin.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
+    Column(modifier.box(RoundedCornerShape(16.dp)).padding(size * .45f).clearAndSetSemantics { contentDescription = "$done of 15 stars" }, verticalArrangement = Arrangement.spacedBy(size * .3f)) {
+        (0..2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(size * .35f)) {
+                (row * 5 until row * 5 + 5).forEach { i ->
+                    val last = i == done - 1
+                    Box(if (last) Modifier.graphicsLayer { scaleX = spin.value; scaleY = spin.value; rotationZ = (1 - spin.value) * -140f } else Modifier) { Icon(Icons.STAR, if (i < done) Kesri else Line.copy(alpha = .28f), size) }
+                }
             }
         }
     }
@@ -289,12 +268,6 @@ fun RoundIcon(path: String, label: String, onClick: () -> Unit, modifier: Modifi
 
 @Composable
 fun Shield(size: Dp, modifier: Modifier = Modifier) = Image(androidx.compose.ui.res.painterResource(R.drawable.shield), null, modifier.size(size))
-
-/** The two heroes are being redrawn. Until their pictures are right the game does without them: set this to true to bring them back. */
-const val HEROES = false
-
-@Composable
-fun Hero(res: Int, modifier: Modifier = Modifier) { if (HEROES) Cast3D(res, modifier) }
 
 @Composable
 fun Cast3D(res: Int, modifier: Modifier = Modifier, label: String? = null, align: Alignment = Alignment.BottomCenter) {

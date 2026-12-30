@@ -59,5 +59,4 @@ Chromecast button. The registration has to be in your own name, so these steps c
 
 ### If you change the TV page
 
-Upload `tv/` again. If `tv/phulkari.js` changes, change `app/src/main/java/com/supersantsikhi/app/art/Phulkari.kt` to match.
-`node tools/check_tv.js` tells you if the two ever differ.
+Upload `tv/` again, and run `node tools/check_tv.js` to see every screen of it.

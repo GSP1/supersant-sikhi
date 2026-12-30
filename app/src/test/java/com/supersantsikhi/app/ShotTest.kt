@@ -7,7 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.supersantsikhi.app.data.Cloth
+import com.supersantsikhi.app.data.Trophy
 import com.supersantsikhi.app.data.QuestionBank
 import com.supersantsikhi.app.game.*
 import com.supersantsikhi.app.ui.*
@@ -60,8 +60,8 @@ abstract class Shots(private val folder: String) {
     @Test fun turn() = play("14-turn", g.family(teams, 5, 3, true).copy(turn = 1, index = 4))
     @Test fun talk() = play("15-talk", g.use(g.begin(g.family(teams, 5, 3, true)), Lifeline.SANGAT))
     @Test fun podium() = play("16-podium", g.family(teams, 5, 3, true).copy(phase = Phase.FINISHED, index = 15, missed = listOf(Missed(bank[5].text, bank[5].answer, ""))))
-    @Test fun wall() = shot("17-wall") { WallScreen(ui.copy(cloths = List(5) { Cloth(91 * it + 3, it, listOf(15, 9, 15, 6, 12)[it], LADDER[listOf(14, 8, 14, 5, 11)[it]], 1_798_000_000_000) })) {} }
-    @Test fun emptyWall() = shot("18-wall-empty") { WallScreen(ui) {} }
+    @Test fun wall() = shot("17-trophies") { TrophiesScreen(ui.copy(trophies = List(5) { Trophy(91 * it + 3, it, listOf(15, 9, 15, 6, 12)[it], LADDER[listOf(14, 8, 14, 5, 11)[it]], 1_798_000_000_000) })) {} }
+    @Test fun emptyWall() = shot("18-trophies-empty") { TrophiesScreen(ui) {} }
     @Test fun settings() = shot("19-settings") { SettingsScreen(ui, {}, {}, {}) }
     /** The longest question and answers in the bank must still fit. */
     @Test fun longest() {

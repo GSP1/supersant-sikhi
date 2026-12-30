@@ -17,10 +17,11 @@ android {
         applicationId = "com.supersantsikhi.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.3"
+        versionCode = 6
+        versionName = "1.4"
         val castId = providers.gradleProperty("cast.appId").getOrElse("").trim()
         buildConfigField("String", "CAST_APP_ID", "\"$castId\"")
+        buildConfigField("String", "UPDATES", "\"\"") // only release builds look for a newer version
     }
 
     signingConfigs {
@@ -34,6 +35,7 @@ android {
 
     buildTypes {
         release {
+            buildConfigField("String", "UPDATES", "\"https://raw.githubusercontent.com/GSP1/supersant-sikhi/main/latest.json\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -42,9 +44,6 @@ android {
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
-
-    // The heroes are switched off for now, so leave their pictures out of the TV page too.
-    androidResources { ignoreAssetsPatterns += listOf("!veer_*", "!noor_*") }
 
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {

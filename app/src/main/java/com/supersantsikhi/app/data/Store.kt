@@ -11,8 +11,8 @@ data class Settings(
     val timer: Boolean = true,
 )
 
-/** One finished (or part-finished) cloth on the family's wall. */
-data class Cloth(val seed: Int, val level: Int, val rows: Int, val points: Int, val at: Long)
+/** One solo game: how many were right, and the points it ended with. */
+data class Trophy(val seed: Int, val level: Int, val rows: Int, val points: Int, val at: Long)
 
 /** Everything the app remembers. It stays on the phone; nothing is sent anywhere. */
 class Store(context: Context) {
@@ -31,11 +31,12 @@ class Store(context: Context) {
         get() = p.getString("seen", "").orEmpty().split(',').filter { it.isNotEmpty() }
         set(v) = p.edit().putString("seen", v.joinToString(",")).apply()
 
-    var cloths: List<Cloth>
+    // Saved under the name they had in the first versions, so nobody loses theirs.
+    var trophies: List<Trophy>
         get() = runCatching {
             val a = JSONArray(p.getString("cloths", "[]"))
             List(a.length()) { i ->
-                a.getJSONObject(i).run { Cloth(getInt("s"), getInt("l"), getInt("r"), getInt("p"), getLong("t")) }
+                a.getJSONObject(i).run { Trophy(getInt("s"), getInt("l"), getInt("r"), getInt("p"), getLong("t")) }
             }
         }.getOrDefault(emptyList())
         set(v) {

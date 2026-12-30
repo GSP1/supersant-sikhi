@@ -79,10 +79,10 @@ fun App(vm: GameViewModel, tv: TvActions) = Sized {
         if (ui.screen == Screen.GAME && game?.phase != Phase.FINISHED) quitting = true else home()
     }
     when (ui.screen) {
-        Screen.HOME -> HomeScreen(ui, number, { vm.go(Screen.LEVELS) }, { vm.go(Screen.FAMILY) }, { tvOpen = true }, { vm.go(Screen.WALL) }, { vm.go(Screen.SETTINGS) })
+        Screen.HOME -> HomeScreen(ui, number, { vm.go(Screen.LEVELS) }, { vm.go(Screen.FAMILY) }, { tvOpen = true }, { vm.go(Screen.TROPHIES) }, { vm.go(Screen.SETTINGS) }, vm.updater)
         Screen.LEVELS -> LevelsScreen(ui, home, vm::startSolo)
         Screen.FAMILY -> FamilyScreen(ui, home, vm::startFamily)
-        Screen.WALL -> WallScreen(ui, home)
+        Screen.TROPHIES -> TrophiesScreen(ui, home)
         Screen.SETTINGS -> SettingsScreen(ui, home, vm::change, vm::freshQuestions)
         Screen.GAME -> if (game != null) PlayScreen(game, act)
     }
@@ -91,7 +91,7 @@ fun App(vm: GameViewModel, tv: TvActions) = Sized {
 }
 
 @Composable
-private fun Sheet(name: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun Sheet(name: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     val onTv = LocalTv.current
     val density = LocalDensity.current // a dialog is its own window, so carry the tablet size across
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
@@ -109,8 +109,8 @@ private fun QuitDialog(s: GameState, onStay: () -> Unit, onLeave: () -> Unit) = 
     Words(
         when {
             s.mode == Mode.SOLO && s.phase == Phase.LOCKED -> "Your answer is locked in, so it will count."
-            s.keeps && s.points > 0 -> "You'll keep ${points(s.points)} points and your cloth goes on the wall."
-            s.keeps -> "Your cloth goes on the wall."
+            s.keeps && s.points > 0 -> "You'll keep ${points(s.points)} points and get a trophy for them."
+            s.keeps -> "You'll get a trophy for this game."
             else -> "This game won't be saved."
         }, body(18.sp, Pale),
     )

@@ -5,10 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.supersantsikhi.app.audio.Audio
 import com.supersantsikhi.app.audio.Cue
-import com.supersantsikhi.app.data.Cloth
+import com.supersantsikhi.app.data.Trophy
 import com.supersantsikhi.app.data.QuestionBank
 import com.supersantsikhi.app.data.Settings
 import com.supersantsikhi.app.data.Store
+import com.supersantsikhi.app.data.Updater
 import com.supersantsikhi.app.game.Game
 import com.supersantsikhi.app.game.GameState
 import com.supersantsikhi.app.game.Level
@@ -27,13 +28,13 @@ import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 import kotlin.random.Random
 
-enum class Screen { HOME, LEVELS, FAMILY, GAME, WALL, SETTINGS }
+enum class Screen { HOME, LEVELS, FAMILY, GAME, TROPHIES, SETTINGS }
 
 data class Ui(
     val screen: Screen = Screen.HOME,
     val game: GameState? = null,
     val settings: Settings = Settings(),
-    val cloths: List<Cloth> = emptyList(),
+    val trophies: List<Trophy> = emptyList(),
     val best: List<Int> = List(Level.entries.size) { 0 },
     val teamNames: List<String> = emptyList(),
     val asked: Int = 0,
@@ -47,6 +48,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val bank by lazy { QuestionBank.load(app) }
     private val audio = Audio(app)
     private var engine: Game? = null
+    /** Looks for newer versions while the home screen is open. */
+    val updater = Updater(app, viewModelScope)
     private var picker: Picker? = null
     private var clock: Job? = null
     private var suspense: Job? = null
@@ -68,7 +71,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var toTv: (String) -> Unit = {}
 
     private fun home(count: Int = bank.size) = Ui(
-        settings = store.settings, cloths = store.cloths, best = Level.entries.map { store.best(it.ordinal) },
+        settings = store.settings, trophies = store.trophies, best = Level.entries.map { store.best(it.ordinal) },
         teamNames = store.teamNames, asked = store.seen.size, bank = count,
     )
 
@@ -205,7 +208,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val won = g.mode == Mode.FAMILY || g.index >= g.total
         if (g.mode == Mode.SOLO) {
             val best = store.offerBest(g.level.ordinal, g.points)
-            if (g.index > 0) store.cloths += Cloth(g.seed, g.level.ordinal, g.index, g.points, System.currentTimeMillis())
+            if (g.index > 0) store.trophies += Trophy(g.seed, g.level.ordinal, g.index, g.points, System.currentTimeMillis())
             _ui.update { it.copy(game = g.copy(newBest = best && g.points > 0)) }
         }
         if (won) sound(Cue.WIN)
@@ -260,5 +263,5 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun freshQuestions() { store.forgetSeen(); _ui.update { it.copy(asked = 0) }; tap() }
 
-    override fun onCleared() { stopClocks(); audio.release() }
+    override fun onCleared() { stopClocks(); audio.release(); updater.stop() }
 }

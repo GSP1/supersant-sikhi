@@ -25,9 +25,15 @@ img { display: block; }
 .bar::after { left: .55rem; right: .55rem; top: .35rem; bottom: .35rem; background: var(--f, #07194A); }
 .wire { position: relative; } .wire > i { position: absolute; left: -60rem; right: -60rem; top: 50%; height: .35rem; margin-top: -.17rem; background: #7F97E6; opacity: .75; }
 
+/* the two heroes: always standing behind something, or on the bottom of the screen */
+.hero { width: auto; height: 100%; } .pair { display: flex; align-items: flex-end; } .pair .noor { height: 95%; margin-right: -4rem; }
+.crest .hero { height: 50rem; animation: jump .55s cubic-bezier(.3,1.7,.5,1); transform-origin: 50% 100%; } @keyframes jump { from { transform: scale(.72); } }
+.side > .hero { align-self: center; height: 25rem; margin-bottom: 1rem; }
+.end .pair { position: absolute; left: 9rem; bottom: 0; height: 42rem; }
+
 /* waiting for a game */
 .lobby { display: flex; flex-direction: column; align-items: center; }
-.lobby .logo { width: 82rem; margin-top: 7rem; } .lobby .shield { width: 34rem; height: 34rem; margin: 3.4rem 0 5rem; }
+.lobby .logo { width: 82rem; margin-top: 7rem; } .lobby .pair { height: 50rem; margin: -1rem 0 -7rem; }
 .lobby .bar { --t: 4rem; width: 128rem; height: 13rem; justify-content: center; } .lobby h2 { font-size: 5.4rem; color: #FF9A1F; }
 
 /* playing */
@@ -54,9 +60,9 @@ img { display: block; }
 .told.yes h2 { color: #7BE59B; } .told .fact { font-weight: 500; font-size: 4rem; margin-top: 2.2rem; padding-top: 2.2rem; border-top: .3rem solid rgba(127,151,230,.5); }
 
 .step { display: flex; align-items: center; height: 3.32rem; padding: 0 2.6rem 0 1rem; font: 800 2.9rem/1 Paaji; color: #FF9A1F; } .step.safe { color: #fff; }
-.step b { width: 5.4rem; text-align: right; font-weight: 800; } .step u { width: 6.4rem; height: 3rem; display: flex; align-items: center; justify-content: center; text-decoration: none; } .step canvas { width: 3.2rem; height: 3.2rem; }
-.step.here { --t: 1.8rem; --f: #FF9A1F; --e: #FFD79A; color: #14092B; height: 4.2rem; font-size: 3.4rem; } .step.here u::before { content: ''; width: 1.7rem; height: 1.7rem; background: #14092B; transform: rotate(45deg); } .step.here.won u::before { display: none; } .step.here canvas { background: #07194A; }
-.step.new canvas { animation: pop .7s cubic-bezier(.3,1.9,.5,1); } @keyframes pop { from { transform: scale(.1) rotate(-90deg); } }
+.step b { width: 5.4rem; text-align: right; font-weight: 800; } .step u { width: 6.4rem; height: 3rem; display: flex; align-items: center; justify-content: center; text-decoration: none; } .step .star { width: 2.5rem; height: 2.5rem; }
+.step.here { --t: 1.8rem; --f: #FF9A1F; --e: #FFD79A; color: #14092B; height: 4.2rem; font-size: 3.4rem; } .step.here u::before { content: ''; width: 1.7rem; height: 1.7rem; background: #14092B; transform: rotate(45deg); } .step.here.won u::before { display: none; }
+.step.new .star, .stars .new .star { animation: pop .7s cubic-bezier(.3,1.9,.5,1); } @keyframes pop { from { transform: scale(.1) rotate(-90deg); } }
 
 .ask { position: absolute; left: 14rem; right: 14rem; top: 61rem; height: 17rem; }
 .askw { height: 100%; } .ask .bar { --t: 5rem; height: 100%; justify-content: center; text-align: center; padding: 0 9rem; }
@@ -73,7 +79,6 @@ img { display: block; }
 @keyframes win { from { transform: scale(1.06); } }
 .share { font: 800 4.4rem/1 Paaji; margin-left: 1.6rem; color: #35B9F2; } .pick .share { color: #14092B; }
 
-.cloth { position: relative; } .cloth canvas { display: block; border-radius: .6rem; }
 
 .teams { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 1.2rem; }
 .team { border-radius: 1.2rem; padding: 1.2rem 2.2rem; opacity: .85; display: flex; align-items: center; justify-content: space-between; border: .5rem solid transparent; }
@@ -86,12 +91,13 @@ img { display: block; }
 .turn { text-align: center; } .turn .wire { position: absolute; left: 14rem; right: 14rem; top: 20rem; height: 27rem; }
 .turn .bar { --t: 8rem; height: 100%; justify-content: center; } .turn h1 { font-size: 14rem; } .turn p { position: absolute; left: 0; right: 0; top: 51rem; font-weight: 700; font-size: 5.6rem; } .turn p + p { top: 9rem; font-size: 4.6rem; color: #FF9A1F; }
 .turn .row { position: absolute; left: 14rem; right: 14rem; bottom: 9rem; padding: 1.6rem; }
+.row .pair { position: absolute; left: 1rem; right: 1rem; bottom: 100%; height: 35rem; justify-content: space-between; } .row.tall .pair { height: 30rem; } .row .pair .noor { height: 100%; margin: 0; }
 .row .teams { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* milestones and endings */
-.end .txt { position: absolute; left: 9.6rem; top: 24rem; width: 88rem; }
+.end .txt { position: absolute; left: 9.6rem; top: 16rem; width: 88rem; }
 .end h1 { font-size: 11rem; } .end .big { font-size: 7.8rem; color: #FF9A1F; margin-top: 2.6rem; } .end p { font-weight: 700; font-size: 4.6rem; margin-top: 2.2rem; }
-.end .cloth { position: absolute; right: 9.6rem; top: 7.6rem; padding: 1rem; }
+.stars { position: absolute; right: 9.6rem; top: 27rem; padding: 4rem; display: grid; grid-template-columns: repeat(5, 11rem); grid-gap: 4rem 2.6rem; } .stars i { color: #7F97E6; opacity: .3; } .stars .won { color: #FF9A1F; opacity: 1; } .stars .star { display: block; width: 11rem; height: 11rem; }
 .end .teams { position: absolute; right: 9.6rem; top: 9rem; width: 84rem; grid-gap: 1.6rem; }
 .end .team { --t: 3.4rem; --e: #C9D4FF; border: 0; border-radius: 0; background: none !important; opacity: 1; padding: 1.4rem 6rem 1.4rem 5rem; } .end .team .p { flex: none; width: 7rem; font: 800 6rem/1 Paaji; } .end .team > div { min-width: 0; } .end .team > .who { flex: 1; } .end .team span { display: block; } .end .team .t { font-size: 4.6rem; } .end .team .n { flex: none; font-size: 6.4rem; margin: 0 0 0 2rem; }
 .end .six .team { padding-top: .9rem; padding-bottom: .9rem; }

@@ -1,6 +1,5 @@
 package com.supersantsikhi.app
 
-import com.supersantsikhi.app.art.Phulkari
 import com.supersantsikhi.app.data.QuestionBank
 import com.supersantsikhi.app.data.Settings
 import com.supersantsikhi.app.game.*
@@ -125,7 +124,7 @@ class GameTest {
         val f = tv(g.family(listOf(Team("A", 0, Level.EASY), Team("B", 1, Level.EASY)), 3, 1, true)); assertFalse(f.has("q")); assertEquals("turn", f.getString("screen"))
     }
 
-    /** Real messages and real cloths, written out for tools/check_tv.js to draw and compare. */
+    /** Real messages, written out for tools/check_tv.js to draw. */
     @Test fun samplesForTheTvPage() {
         val dir = File("build/tv").apply { mkdirs() }; val (_, g) = game(4); val on = Settings()
         fun save(n: String, s: GameState) = File(dir, "$n.json").writeText(TvState.game(s, on, 1, "tap"))
@@ -143,10 +142,5 @@ class GameTest {
         val wide = long.copy(answer = o.answer, wrong = o.wrong.sortedByDescending(String::length).take(3), fact = bank.maxBy { it.fact.length }.fact)
         val p = Picker(bank, emptyList(), Random(2)); val s = g.begin(g.family(six, 5, 3, true)).copy(asked = p.ask(wide), bibi = "It's been a long time, puttar. Maybe \"${o.answer}\"?")
         save("14-longest", s); save("15-longest-told", g.wrong(s))
-        File(dir, "cloths.json").writeText((1..40).joinToString(",", "[", "]") { n ->
-            val seed = n * 53_687_091; val skip = Level.entries[n % 6].skip
-            "[$seed,$skip,[" + Phulkari.rows(seed, skip).joinToString(",") { "[${it.motif},${it.colours}]" } + "]]"
-        })
-        File(dir, "cells.json").writeText((0 until 7).map { m -> List(256) { Phulkari.cell(m, it % 16, it / 16) } }.toString())
     }
 }

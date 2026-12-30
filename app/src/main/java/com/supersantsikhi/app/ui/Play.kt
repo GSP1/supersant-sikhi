@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.supersantsikhi.app.R
-import com.supersantsikhi.app.art.Phulkari
 import com.supersantsikhi.app.game.GameState
 import com.supersantsikhi.app.game.LADDER
 import com.supersantsikhi.app.game.Lifeline
@@ -89,6 +88,23 @@ fun PlayScreen(s: GameState, act: PlayActions) {
         Phase.FINISHED -> if (s.mode == Mode.SOLO) ResultScreen(s, act) else PodiumScreen(s, act)
         else -> QuestionScreen(s, act)
     }
+}
+
+private enum class Pose { READY, THINK, HAPPY, OOPS }
+
+/** Veer and Noor take turns, question by question or team by team. */
+private fun GameState.hero(pose: Pose) = if ((if (mode == Mode.FAMILY) turn else index) % 2 == 0) when (pose) {
+    Pose.READY -> R.drawable.veer_idle; Pose.THINK -> R.drawable.veer_think; Pose.HAPPY -> R.drawable.veer_happy; Pose.OOPS -> R.drawable.veer_oops
+} else when (pose) {
+    Pose.READY -> R.drawable.noor_idle; Pose.THINK -> R.drawable.noor_think; Pose.HAPPY -> R.drawable.noor_happy; Pose.OOPS -> R.drawable.noor_oops
+}
+
+/** Jumps in beside the verdict. */
+@Composable
+private fun Cheer(s: GameState, modifier: Modifier) {
+    val hop = remember { Animatable(.7f) }
+    LaunchedEffect(Unit) { hop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
+    Cast3D(s.hero(if (s.wasRight) Pose.HAPPY else Pose.OOPS), modifier.graphicsLayer { scaleX = hop.value; scaleY = hop.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) })
 }
 
 // ---------- the question ----------
@@ -155,7 +171,7 @@ private val GameState.speaking get() = phase != Phase.REVEALED && (sangatTalk ||
 @Composable
 private fun StageTall(s: GameState, still: GameState, act: PlayActions, low: Boolean, modifier: Modifier) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     if (s.phase == Phase.REVEALED) {
-        Learned(still, Modifier.weight(1f).fillMaxHeight())
+        Learned(still, Modifier.weight(1f).fillMaxHeight(), hero = true)
         if (!low) Ladder(still, Modifier.width(134.dp).fillMaxHeight())
     } else {
         Lifelines(still, act, if (low) 2 else 1, Modifier.width(if (low) 128.dp else 76.dp).fillMaxHeight())
@@ -174,7 +190,14 @@ private fun StageWide(s: GameState, still: GameState, act: PlayActions, low: Boo
     if (low) Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly) {
         RoundIcon(Icons.CLOSE, "Leave the game", act.quit); RoundIcon(Icons.SPEAKER, "Read it aloud", act.aloud)
     }
-    if (s.phase == Phase.REVEALED) Learned(still, Modifier.weight(1f).fillMaxHeight()) else {
+    if (s.phase == Phase.REVEALED) BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+        val room = maxWidth > 400.dp
+        val hero = minOf(maxHeight * .8f, maxWidth * .36f)
+        Row(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp)) {
+            Learned(still, Modifier.weight(1f).fillMaxHeight())
+            if (room) Cheer(still, Modifier.width(hero).fillMaxHeight())
+        }
+    } else {
         Lifelines(still, act, 2, Modifier.width(if (low) 190.dp else 230.dp).fillMaxHeight())
         if (s.speaking) Aside(s, act, Modifier.weight(1f).fillMaxHeight()) else Middle(s, true, Modifier.weight(1f).fillMaxHeight())
     }
@@ -191,10 +214,10 @@ private fun Middle(s: GameState, both: Boolean, modifier: Modifier) = BoxWithCon
     }
 }
 
-/** A ring of stitches. One comes undone every second. */
+/** A ring of lights. One goes out every second. */
 @Composable
 private fun Clock(s: GameState, size: Dp) {
-    val full = s.cloth.seconds.coerceAtLeast(1)
+    val full = s.playing.seconds.coerceAtLeast(1)
     val low = s.timeLeft <= 5
     Box(Modifier.size(size).clearAndSetSemantics { contentDescription = if (s.sangatTalk) "The clock is stopped" else "${s.timeLeft} seconds left" }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -211,12 +234,11 @@ private fun Clock(s: GameState, size: Dp) {
     }
 }
 
-/** Fifteen steps to sava lakh, or as many as fit around this one. Climbed steps carry the stitch they earned. */
+/** Fifteen steps to sava lakh, or as many as fit around this one. Every climbed step has its star. */
 @Composable
 private fun Ladder(s: GameState, modifier: Modifier) {
     if (s.mode == Mode.FAMILY) return Scores(s, modifier)
     val done = s.rows
-    val rows = remember(s.seed, s.level) { Phulkari.rows(s.seed, s.level.skip) }
     BoxWithConstraints(modifier.box().padding(vertical = 7.dp).clearAndSetSemantics { contentDescription = "$done of ${s.total} steps climbed, playing for ${points(s.stake)}" }, contentAlignment = Alignment.Center) {
         val count = (maxHeight / 17.dp).toInt().coerceIn(3, 15)
         val high = minOf(maxHeight / count, 30.dp).coerceAtLeast(8.dp)
@@ -231,7 +253,7 @@ private fun Ladder(s: GameState, modifier: Modifier) {
                         if (i < done) {
                             val pop = remember { Animatable(if (i == done - 1 && s.phase == Phase.REVEALED) .1f else 1f) }
                             LaunchedEffect(Unit) { pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
-                            Motif(rows[i], high - 3.dp, Modifier.grow { pop.value }.background(if (here) Panel else Color.Transparent))
+                            Box(Modifier.grow { pop.value }) { Icon(Icons.STAR, ink, high * .72f) }
                         } else if (here) Diamond(high * .42f, Dark)
                     }
                     Words(points(LADDER[i]), title(text, ink), Modifier.weight(1f), maxLines = 1)
@@ -280,6 +302,7 @@ private fun Question(s: GameState, height: Dp) = Box(Modifier.fillMaxWidth().hei
 @Composable
 private fun Aside(s: GameState, act: PlayActions, modifier: Modifier) = BoxWithConstraints(modifier.box().semantics { liveRegion = LiveRegionMode.Polite }) {
     val beside = maxWidth > 330.dp
+    val roomy = maxWidth > 400.dp
     val cramped = maxHeight < 230.dp
     val art = (if (beside) minOf(maxHeight - 28.dp, 110.dp) else if (cramped) 46.dp else minOf(maxHeight * .36f, 110.dp)).coerceAtLeast(24.dp)
     val bibi = s.bibi?.takeIf { !s.sangatTalk }
@@ -293,10 +316,12 @@ private fun Aside(s: GameState, act: PlayActions, modifier: Modifier) = BoxWithC
             else if (beside || !cramped) Words(if (s.timed) "The clock is stopped. Anyone can help." else "Anyone can help.", body(17.sp, Pale))
         }
     }
+    val maxHeight = maxHeight
     if (beside) Row(Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (bibi != null) Bibi(art); words(Modifier.weight(1f)); if (s.sangatTalk && s.timed) ready(Modifier) else clock()
+        if (bibi != null) Bibi(art) else if (roomy) Cast3D(s.hero(Pose.THINK), Modifier.height(minOf(maxHeight - 28.dp, 150.dp)))
+        words(Modifier.weight(1f)); if (s.sangatTalk && s.timed) ready(Modifier) else clock()
     } else Column(Modifier.fillMaxSize().padding(if (cramped) 10.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (cramped) 7.dp else 12.dp, Alignment.CenterVertically)) {
-        if (!(cramped && s.sangatTalk)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { if (bibi != null) Bibi(art); clock() }
+        if (!(cramped && s.sangatTalk)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { if (bibi != null) Bibi(art) else Cast3D(s.hero(Pose.THINK), Modifier.height(if (s.sangatTalk) minOf(art, 90.dp) else if (cramped) art else minOf(maxHeight * .4f, 130.dp))); clock() }
         words(Modifier.fillMaxWidth().weight(1f, fill = false)); ready(Modifier.fillMaxWidth())
     }
 }
@@ -402,13 +427,15 @@ private val OVAL = RoundedCornerShape(50)
 
 /** The verdict, and something worth remembering about the answer. */
 @Composable
-private fun Learned(s: GameState, modifier: Modifier) {
+private fun Learned(s: GameState, modifier: Modifier, hero: Boolean = false) {
     val hop = remember { Animatable(.7f) }
     LaunchedEffect(Unit) { hop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
     BoxWithConstraints(modifier.box(), contentAlignment = Alignment.Center) {
         val low = maxHeight < 190.dp
-        val head = @Composable {
+        val verdict = @Composable {
             Words(if (s.wasRight) listOf("Shabash!", "Spot on!", "Brilliant!", "Yes!")[(s.index + s.seed.mod(4)) % 4] else if (s.selected == null) "Time's up" else "Not this time", title(if (low) 25.sp else 32.sp, if (s.wasRight) Leaf else Color.White), Modifier.grow { hop.value })
+        }
+        val score = @Composable {
             Words(
                 when {
                     s.mode == Mode.FAMILY -> if (s.wasRight) "${s.stake} points for ${s.team.name}" else "No points this turn"
@@ -418,7 +445,11 @@ private fun Learned(s: GameState, modifier: Modifier) {
             )
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp, 12.dp).semantics { liveRegion = LiveRegionMode.Assertive }, verticalArrangement = Arrangement.spacedBy(if (low) 6.dp else 9.dp)) {
-            if (low && this@BoxWithConstraints.maxWidth > 260.dp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { head() } else head()
+            if (low && this@BoxWithConstraints.maxWidth > 260.dp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { verdict(); score() }
+            else if (hero && this@BoxWithConstraints.maxHeight > 250.dp) {
+                verdict()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { score() }; Cheer(s, Modifier.height(minOf(this@BoxWithConstraints.maxHeight * .38f, 150.dp))) }
+            } else { verdict(); score() }
             Words(s.asked.question.fact, body(18.sp, Pale))
         }
     }
@@ -439,7 +470,7 @@ private fun TurnScreen(s: GameState, act: PlayActions) = BoxWithConstraints(
     val wide = maxWidth > maxHeight
     // Whatever room is left once the name and the button are in. If that is too little, the scores wait for the next screen.
     val board = minOf((s.teams.size * 44 + 14).dp, if (wide) 170.dp else 280.dp, maxHeight - 290.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
-    val hero: @Composable (Modifier) -> Unit = { Hero(if (s.turn % 2 == 0) R.drawable.veer_idle else R.drawable.noor_idle, it) }
+    val hero: @Composable (Modifier) -> Unit = { Cast3D(s.hero(Pose.READY), it) }
     val name: @Composable () -> Unit = {
         Words(s.team.name, title(44.sp, Color.White), Modifier.semantics { heading() }, center = true, maxLines = 2)
         Words("Your turn! ${s.team.level.title} level, for ${s.stake} points", body(19.sp, Color.White, true), Modifier.padding(top = 6.dp, bottom = 10.dp), center = true)
@@ -456,10 +487,10 @@ private fun TurnScreen(s: GameState, act: PlayActions) = BoxWithConstraints(
             Words("Round ${s.round} of ${s.rounds}", title(20.sp, Color.White), Modifier.padding(start = 14.dp))
         }
         if (wide) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            if (HEROES) hero(Modifier.weight(1f).fillMaxHeight())
+            hero(Modifier.weight(1f).fillMaxHeight())
             Column(Modifier.weight(1.1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) { name(); go() }
         } else {
-            Column(Modifier.weight(1f).widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (HEROES) Arrangement.Bottom else Arrangement.Center) {
+            Column(Modifier.weight(1f).widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                 name(); hero(Modifier.weight(1f, fill = false).heightIn(max = 400.dp).fillMaxWidth())
             }
             go()
@@ -491,18 +522,11 @@ private fun Ending(ground: Color, content: @Composable (tight: Boolean) -> Unit,
 }
 
 @Composable
-private fun sewing(key: Any): () -> Float {
-    val a = remember(key) { Animatable(0f) }
-    LaunchedEffect(key) { a.animateTo(1f, tween(900)) }
-    return remember(a) { { a.value } }
-}
-
-@Composable
 private fun MilestoneScreen(s: GameState, act: PlayActions) = Ending(Royal, { tight ->
-    Words(if (s.index == 5) "Five rows stitched!" else "Ten rows stitched!", title(34.sp, Color.White), Modifier.semantics { heading() }, center = true)
-    if (HEROES) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.Center) { Hero(R.drawable.noor_happy, Modifier.height(if (tight) 112.dp else 170.dp)); Hero(R.drawable.veer_happy, Modifier.height(if (tight) 112.dp else 170.dp)) }
-    Words("${points(s.points)} points are knotted in tight. Nothing can take them away now.", body(18.sp, Color.White, true), center = true)
-    ClothPiece(s.seed, s.level, s.index, if (tight) 13.dp else 20.dp, Modifier.fillMaxWidth(if (tight) .7f else .86f), sewing(s.index))
+    Words(if (s.index == 5) "Five right answers!" else "Ten right answers!", title(34.sp, Color.White), Modifier.semantics { heading() }, center = true)
+    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.Center) { Cast3D(R.drawable.noor_happy, Modifier.height(if (tight) 112.dp else 170.dp)); Cast3D(R.drawable.veer_happy, Modifier.height(if (tight) 112.dp else 170.dp)) }
+    Words("${points(s.points)} points are safe now. Nothing can take them away.", body(18.sp, Color.White, true), center = true)
+    Stars(s.index, if (tight) 24.dp else 34.dp)
 }) { Block(act.next, Modifier.startsHere().fillMaxWidth().heightIn(66.dp), Kesri, KesriLight) { Words("Keep climbing", title(24.sp, Dark)) } }
 
 @Composable
@@ -510,18 +534,19 @@ private fun ResultScreen(s: GameState, act: PlayActions) {
     val whole = s.index >= s.total
     Ending(if (whole) Color(0xFFB8520A) else Royal, { tight ->
         Words(
-            when { whole -> "Sava lakh! The whole cloth!"; s.walked -> "Good stop"; s.index >= 10 -> "What a climb!"; s.index >= 5 -> "Shabash!"; else -> "Chardi kala!" },
+            when { whole -> "Sava lakh! All fifteen!"; s.walked -> "Good stop"; s.index >= 10 -> "What a climb!"; s.index >= 5 -> "Shabash!"; else -> "Chardi kala!" },
             title(36.sp, Color.White), Modifier.semantics { heading() }, center = true,
         )
+        if (whole && !tight) Row(horizontalArrangement = Arrangement.Center) { Cast3D(R.drawable.veer_happy, Modifier.height(132.dp)); Cast3D(R.drawable.noor_happy, Modifier.height(132.dp)) }
         Words("${points(s.points)} points", title(27.sp, Kesri))
         Words(
-            if (s.newBest) "Your best ever at ${s.level.title}" else "${s.index} of ${s.total} rows stitched at ${s.level.title}",
+            if (s.newBest) "Your best ever at ${s.level.title}" else "${s.index} of ${s.total} right at ${s.level.title}",
             body(18.sp, Color.White, true), center = true,
         )
         if (s.index > 0) {
-            ClothPiece(s.seed, s.level, s.index, if (tight) 12.dp else if (whole) 22.dp else 15.dp, Modifier.fillMaxWidth(if (whole && !tight) .9f else .62f), sewing("end"))
-            Words("It's hanging in My cloths.", body(16.sp, Color.White))
-        } else Hero(R.drawable.veer_oops, Modifier.height(210.dp))
+            Stars(s.index, if (tight) 22.dp else if (whole) 38.dp else 30.dp)
+            Words("Saved with your trophies.", body(16.sp, Color.White))
+        } else Cast3D(s.hero(Pose.OOPS), Modifier.height(210.dp))
         s.missed.forEach { m ->
             Column(Modifier.readable().fillMaxWidth().box().padding(16.dp, 13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Words("The one that got away", title(17.sp, Kesri))
@@ -541,8 +566,8 @@ private fun PodiumScreen(s: GameState, act: PlayActions) {
     Ending(Royal, { tight ->
         Words(if (top.size > 1) "It's a draw!" else "Shabash, ${top[0].name}!", title(38.sp, Color.White), Modifier.semantics { heading() }, center = true)
         Words(if (top.size > 1) top.joinToString(" and ") { it.name } else "Everyone learned something today", body(18.sp, Color.White, true), center = true)
-        if (HEROES) Row(horizontalArrangement = Arrangement.Center) {
-            val h = if (tight) 120.dp else 190.dp; Hero(R.drawable.veer_happy, Modifier.height(h)); Hero(R.drawable.noor_happy, Modifier.height(h))
+        Row(horizontalArrangement = Arrangement.Center) {
+            val h = if (tight) 120.dp else 190.dp; Cast3D(R.drawable.veer_happy, Modifier.height(h)); Cast3D(R.drawable.noor_happy, Modifier.height(h))
         }
         order.forEach { t ->
             val place = order.count { it.points > t.points } + 1

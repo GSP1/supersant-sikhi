@@ -46,11 +46,21 @@ private val main by lazy { Handler(Looper.getMainLooper()) }
 
 /** The TV's end. Plain sockets, no Android, so it can be tested. [onPicture] gets null when the phone has gone. */
 class TvServer(@Volatile var name: String = "TV", private val onPicture: (String?) -> Unit) {
-    private val door = Sweep.ports.firstNotNullOfOrNull { runCatching { ServerSocket(it) }.getOrNull() } ?: ServerSocket(0)
+    private val door = open()
     private var guest: Socket? = null
     val port get() = door.localPort
 
-    init { thread(isDaemon = true, name = "tv-door") { runCatching { while (true) { val s = door.accept(); thread(isDaemon = true, name = "tv-guest") { serve(s) } } } } }
+    private val porter = thread(isDaemon = true, name = "tv-door") { runCatching { while (true) { val s = door.accept(); thread(isDaemon = true, name = "tv-guest") { serve(s) } } } }
+
+    /** A phone can only find the usual doors, and one that has just been shut can take a moment to come free. */
+    private fun open(): ServerSocket {
+        repeat(4) { n ->
+            if (n > 0) Thread.sleep(40)
+            Sweep.ports.firstNotNullOfOrNull { runCatching { ServerSocket(it) }.getOrNull() }?.let { return it }
+            if (Sweep.ports.isEmpty()) return ServerSocket(0)
+        }
+        return ServerSocket(0)
+    }
 
     private fun serve(s: Socket) {
         runCatching {
@@ -77,7 +87,8 @@ class TvServer(@Volatile var name: String = "TV", private val onPicture: (String
     }
 
     fun sendAway() { synchronized(this) { guest }?.let(::bye) }
-    fun close() { runCatching { door.close() }; sendAway() }
+    /** The door only comes free once nobody is waiting at it, so see the porter out before anyone opens it again. */
+    fun close() { runCatching { door.close(); porter.join(300) }; sendAway() }
 
     companion object {
         /** Anyone on the Wi-Fi could knock, so take only a real game picture, and write it out again ourselves. */

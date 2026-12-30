@@ -45,16 +45,16 @@ class FlowTest {
         press("${"ABCD"[i]}, "); assertEquals(i, g.selected); tap("Lock it in"); assertEquals(Phase.LOCKED, g.phase); pause(3500)
     }
 
-    @Test fun soloGameFromHomeToTheWall() {
+    @Test fun soloGameFromHomeToTheTrophies() {
         tap("Play"); tap("Easy"); assertEquals(Screen.GAME, vm.ui.value.screen)
         repeat(5) { answer(true); assertEquals(Phase.REVEALED, g.phase); tap("Next question") }
         assertEquals(Phase.MILESTONE, g.phase); tap("Keep climbing"); assertEquals(5, g.index)
         repeat(2) { answer(false); assertEquals(Phase.ASKING, g.phase) }
         answer(false); assertEquals(Phase.REVEALED, g.phase); tap("See how it ended")
         assertEquals(1000, g.points); assertTrue(g.newBest)
-        rule.onAllNodesWithText("Play again").assertCountEquals(1); tap("Home"); tap("My cloths")
-        rule.onNodeWithText("Easy, 1,000").assertExists()
-        val s = Store(app); assertEquals(1, s.cloths.size); assertEquals(5, s.cloths[0].rows); assertTrue(s.seen.size >= 6)
+        rule.onAllNodesWithText("Play again").assertCountEquals(1); tap("Home"); tap("Trophies")
+        rule.onNodeWithText("1,000", substring = true).assertExists(); rule.onNodeWithText("5 of 15 right", substring = true).assertExists()
+        val s = Store(app); assertEquals(1, s.trophies.size); assertEquals(5, s.trophies[0].rows); assertTrue(s.seen.size >= 6)
         assertTrue(sent.map { JSONObject(it).getString("screen") }.containsAll(listOf("lobby", "game", "milestone", "result")))
     }
 
@@ -95,17 +95,17 @@ class FlowTest {
     @Test fun leavingAfterARightAnswerKeepsIt() {
         tap("Play"); tap("Easy"); answer(true); assertEquals(Phase.REVEALED, g.phase)
         press("Leave the game"); tap("Stop and keep points")
-        assertEquals(Phase.FINISHED, g.phase); assertEquals(100, g.points); assertEquals(1, Store(app).cloths.single().rows); assertEquals(100, Store(app).best(1))
+        assertEquals(Phase.FINISHED, g.phase); assertEquals(100, g.points); assertEquals(1, Store(app).trophies.single().rows); assertEquals(100, Store(app).best(1))
     }
 
     @Test fun leavingAtASafeRowKeepsIt() {
         tap("Play"); tap("Easy"); repeat(5) { answer(true); tap("Next question") }; assertEquals(Phase.MILESTONE, g.phase)
-        vm.leave(); pause(50); assertEquals(Phase.FINISHED, g.phase); assertEquals(1000, g.points); assertEquals(5, Store(app).cloths.single().rows)
+        vm.leave(); pause(50); assertEquals(Phase.FINISHED, g.phase); assertEquals(1000, g.points); assertEquals(5, Store(app).trophies.single().rows)
     }
 
     @Test fun leavingWithNothingWonGoesHome() {
         tap("Play"); tap("Easy"); press("Leave the game"); rule.onNodeWithText("This game won't be saved.").assertExists(); tap("Leave")
-        assertEquals(Screen.HOME, vm.ui.value.screen); assertTrue(Store(app).cloths.isEmpty())
+        assertEquals(Screen.HOME, vm.ui.value.screen); assertTrue(Store(app).trophies.isEmpty())
     }
 
     @Test fun theClockWaitsWhileLeavingIsBeingDecided() {
@@ -113,9 +113,9 @@ class FlowTest {
         tap("Keep playing"); pause(3000); assertTrue(g.timeLeft < t)
     }
 
-    @Test fun twoFingersOnTheLastButtonHangOneCloth() {
+    @Test fun twoFingersOnTheLastButtonWinOneTrophy() {
         tap("Play"); tap("Easy"); answer(true); tap("Next question"); repeat(3) { answer(false) }; assertEquals(Phase.REVEALED, g.phase)
-        vm.next(); vm.next(); vm.next(); pause(50); assertEquals(Phase.FINISHED, g.phase); assertEquals(1, Store(app).cloths.size)
+        vm.next(); vm.next(); vm.next(); pause(50); assertEquals(Phase.FINISHED, g.phase); assertEquals(1, Store(app).trophies.size)
     }
 
     @Test fun teamsKeepTheirColours() {

@@ -15,8 +15,8 @@ import org.json.JSONObject
  * reconnect puts itself right with the next one. The right answer is only sent once it may be shown.
  */
 object TvState {
-    private fun hex(c: Long) = "#%06X".format(c and 0xFFFFFF)
-    private fun cloth(l: Level) = JSONObject().put("c", hex(l.cloth)).put("d", hex(l.deep)).put("skip", l.skip)
+    // Nothing draws this any more, but a TV that is still on version 1.3 stops without it.
+    private val cloth = JSONObject().put("c", "#24296B").put("skip", -1)
 
     private fun base(screen: String, settings: Settings, cueId: Int, cue: String?) = JSONObject()
         .put("v", 1).put("screen", screen).put("sound", settings.sound).put("music", settings.music)
@@ -34,7 +34,7 @@ object TvState {
             else -> "game"
         }
         val j = base(screen, settings, cueId, cue)
-            .put("mode", s.mode.name).put("level", s.cloth.title).put("cloth", cloth(s.cloth)).put("seed", s.seed)
+            .put("mode", s.mode.name).put("level", s.playing.title).put("cloth", cloth).put("seed", s.seed)
             .put("index", s.index).put("total", s.total).put("stake", s.stake).put("round", s.round).put("rounds", s.rounds)
             .put("phase", s.phase.name).put("turn", s.turn)
             .put("done", s.index + if (shown && s.wasRight) 1 else 0)
@@ -47,7 +47,7 @@ object TvState {
         if (screen == "game") {
             j.put("q", s.asked.question.text).put("opts", JSONArray(s.asked.options))
                 .put("removed", JSONArray(s.removed.toList())).put("selected", s.selected ?: -1)
-                .put("timed", s.timed).put("time", s.timeLeft).put("full", s.cloth.seconds)
+                .put("timed", s.timed).put("time", s.timeLeft).put("full", s.playing.seconds)
                 .put("talk", s.sangatTalk).put("retry", s.retry).put("chances", s.chances)
             s.poll?.let { j.put("poll", JSONArray(it)) }
             s.bibi?.let { j.put("bibi", it) }

@@ -91,6 +91,12 @@ class WifiTest {
             tv.stop(); tv.start(); phone.joinNumber("127.0.0.1"); until("joined again") { playing.size == 3 }; assertNotNull(playing[2])
         } finally { phone.leave(); tv.stop() }
     }
+    /** The TV app closed and opened again at once must be found where it was, however busy the TV is. */
+    @Test fun theTvAlwaysOpensTheSameDoor() {
+        server.close(); val door = java.net.ServerSocket(0).use { it.localPort }; Sweep.ports = listOf(door)
+        val busy = java.util.concurrent.atomic.AtomicBoolean(true); repeat(4) { kotlin.concurrent.thread(isDaemon = true) { while (busy.get()) Math.sqrt(busy.hashCode().toDouble()) } }
+        try { repeat(60) { val tv = TvServer("TV") {}; assertEquals("time $it", door, tv.port); assertEquals("TV", Sweep.ask(here, door, 3000)); tv.close() } } finally { busy.set(false) }
+    }
     @Test fun aStrangeProgramIsNotATv() {
         java.net.ServerSocket(0).use { other ->
             kotlin.concurrent.thread(isDaemon = true) { runCatching { while (true) other.accept().use { it.getOutputStream().write("HTTP/1.1 400 Bad Request\r\n\r\n".toByteArray()) } } }

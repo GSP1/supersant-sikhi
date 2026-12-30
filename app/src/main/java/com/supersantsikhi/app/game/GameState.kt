@@ -5,7 +5,7 @@ import kotlin.random.Random
 
 /** Fifteen steps up to sava lakh: 125,000, from "sava lakh se ek ladaun", one Sikh equal to a lakh and a quarter. */
 val LADDER = listOf(100, 200, 300, 500, 1_000, 2_000, 4_000, 8_000, 12_000, 20_000, 30_000, 45_000, 65_000, 90_000, 125_000)
-/** Once these are stitched they can't come undone. */
+/** Once these are reached the points can't be lost. */
 val SAFE = setOf(5, 10, 15)
 
 fun safePoints(rowsDone: Int): Int = SAFE.filter { it <= rowsDone }.maxOrNull()?.let { LADDER[it - 1] } ?: 0
@@ -15,7 +15,7 @@ enum class Mode { SOLO, FAMILY }
 enum class Phase {
     TURN,      // family game: hand the phone to the next team
     ASKING, LOCKED, REVEALED,
-    MILESTONE, // solo: a safe row has been stitched
+    MILESTONE, // solo: a safe step has been reached
     FINISHED,
 }
 
@@ -39,7 +39,7 @@ data class GameState(
     val seed: Int,
     val teams: List<Team>,
     val turn: Int = 0,
-    /** Questions fully finished. In a solo game this is also the number of rows stitched. */
+    /** Questions fully finished. In a solo game this is also the number of right answers. */
     val index: Int = 0,
     val total: Int = 15,
     val asked: Asked,
@@ -60,15 +60,16 @@ data class GameState(
     val newBest: Boolean = false,
 ) {
     val team get() = teams[turn]
-    val cloth: Level get() = if (mode == Mode.FAMILY) team.level else level
+    /** The level this question is asked at. */
+    val playing: Level get() = if (mode == Mode.FAMILY) team.level else level
     val round get() = index / teams.size + 1
     val rounds get() = total / teams.size
     /** What this question is worth. */
     val stake get() = if (mode == Mode.SOLO) LADDER[index.coerceAtMost(14)] else round * 100
     val points get() = team.points
-    /** Rows stitched so far, counting a right answer that has only just been shown. */
+    /** Right answers so far, counting a right answer that has only just been shown. */
     val rows get() = index + if (phase == Phase.REVEALED && wasRight) 1 else 0
-    /** Stopping now would still leave a cloth to hang up. */
+    /** Stopping now would still earn a trophy. */
     val keeps get() = mode == Mode.SOLO && phase != Phase.LOCKED && rows > 0
 }
 
@@ -177,7 +178,7 @@ class Game(private val picker: Picker, private val random: Random = Random.Defau
             Lifeline.BIBI -> u.copy(bibi = bibi(s, left, wrong))
             Lifeline.SWAP -> {
                 val level = if (s.mode == Mode.FAMILY) s.team.level.ordinal else s.level.at(s.index)
-                u.copy(asked = picker.ask(picker.next(level)), timeLeft = s.cloth.seconds).clean()
+                u.copy(asked = picker.ask(picker.next(level)), timeLeft = s.playing.seconds).clean()
             }
         }
     }
